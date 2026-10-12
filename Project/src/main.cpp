@@ -1,5 +1,6 @@
 #include "CallGraph.h"
 #include "CallSiteFinder.h"
+#include "SigAnalysis.h"
 #include "TableInfo.h"
 #include "WasmSig.h"
 #include <llvm/IR/LLVMContext.h>
@@ -164,6 +165,21 @@ int main(int argc, char **argv) {
 
     // Build signature-filtered CallGraph
     CallGraph CG = CallGraph::buildSignatureFiltered(*M, Table);
+
+    // Run SigAnalysis Pass (refines constant index and unique signatures)
+    SigAnalysisResult SigRes = SigAnalysis::run(*M, Table, CG);
+    outs() << "\n";
+    SigRes.dumpSummary(outs());
+
+    if (Verbose) {
+        outs() << "\n--- Call Site Resolution Details ---\n";
+        for (size_t i = 0; i < SigRes.resolutions.size(); ++i) {
+            const auto &Res = SigRes.resolutions[i];
+            outs() << "  #" << i << " [" << toString(Res.category) << "]: "
+                   << Res.reason << "\n";
+        }
+    }
+
     outs() << "\n";
     CG.dumpSummary(outs());
 

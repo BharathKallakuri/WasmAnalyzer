@@ -22,6 +22,7 @@ add_library(WasmAnalysisLib STATIC
     src/TableInfo.cpp
     src/CallSiteFinder.cpp
     src/CallGraph.cpp
+    src/SigAnalysis.cpp
 )
 target_link_libraries(WasmAnalysisLib PUBLIC LLVM)
 target_include_directories(WasmAnalysisLib PUBLIC include/)
@@ -56,11 +57,19 @@ add_executable(test-callgraph
 )
 target_link_libraries(test-callgraph PRIVATE WasmAnalysisLib)
 
+# Unit test: SigAnalysis resolution
+add_executable(test-siganalysis
+    tests/test_siganalysis.cpp
+)
+target_link_libraries(test-siganalysis PRIVATE WasmAnalysisLib)
+
 # Enable CTest
 enable_testing()
 add_test(NAME test-wasmsig COMMAND test-wasmsig)
 add_test(NAME test-tableinfo COMMAND test-tableinfo)
 add_test(NAME test-callsitefinder COMMAND test-callsitefinder)
 add_test(NAME test-callgraph COMMAND test-callgraph)
+add_test(NAME test-siganalysis COMMAND test-siganalysis)
+
 
 
