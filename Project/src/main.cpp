@@ -1,3 +1,7 @@
+#include "CallGraph.h"
+#include "CallSiteFinder.h"
+#include "TableInfo.h"
+#include "WasmSig.h"
 #include <llvm/IR/LLVMContext.h>
 #include <llvm/IR/Module.h>
 #include <llvm/IR/Verifier.h>
@@ -6,8 +10,6 @@
 #include <llvm/Support/InitLLVM.h>
 #include <llvm/Support/SourceMgr.h>
 #include <llvm/Support/raw_ostream.h>
-
-#include "WasmSig.h"
 #include <iostream>
 
 using namespace llvm;
@@ -22,6 +24,14 @@ static cl::opt<std::string> InputFilename(
 
 static cl::opt<std::string> OutputFilename(
     "o", cl::desc("Output file for modified LLVM IR"),
+    cl::value_desc("filename"), cl::Optional, cl::cat(ICallResolveCat));
+
+static cl::opt<std::string> DotFilename(
+    "dot", cl::desc("Output call graph to Graphviz DOT file"),
+    cl::value_desc("filename"), cl::Optional, cl::cat(ICallResolveCat));
+
+static cl::opt<std::string> JsonFilename(
+    "json", cl::desc("Output call graph metrics to JSON file"),
     cl::value_desc("filename"), cl::Optional, cl::cat(ICallResolveCat));
 
 static cl::opt<bool> Verbose(
@@ -71,7 +81,78 @@ int main(int argc, char **argv) {
     outs() << "Global variables:   " << GlobalCount << "\n";
     outs() << "Total instructions: " << InstCount << "\n";
 
+    // Parse TableInfo
+    TableInfo Table = TableInfo::parse(*M);
+    if (Table.isValid()) {
+        outs() << "Function Table:     @" << Table.getName()
+               << " (" << Table.size() << " slots, "
+               << (Table.isMutable() ? "MUTABLE" : "immutable") << ")\n";
+        if (Table.isMutable()) {
+            outs() << "  Mutability note:  " << Table.getMutabilityReason() << "\n";
+        }
+    } else {
+        outs() << "Function Table:     none\n";
+    }
+
+    // Find and classify all call sites
+    std::vector<CallSiteInfo> CallSites = CallSiteFinder::find(*M, Table);
+    unsigned DirectCount = 0;
+    unsigned TableIndirectCount = 0;
+    unsigned ConstIndexCount = 0;
+    unsigned UnresolvedCount = 0;
+
+    for (const CallSiteInfo &CSI : CallSites) {
+        if (CSI.isDirect()) {
+            DirectCount++;
+        } else if (CSI.isTableIndirect()) {
+            TableIndirectCount++;
+            if (CSI.hasConstantIndex)
+                ConstIndexCount++;
+        } else {
+            UnresolvedCount++;
+        }
+    }
+
+    outs() << "Call sites found:   " << CallSites.size() << "\n";
+    outs() << "  Direct calls:     " << DirectCount << "\n";
+    outs() << "  Table-indirect:   " << TableIndirectCount
+           << " (" << ConstIndexCount << " constant index, "
+           << (TableIndirectCount - ConstIndexCount) << " variable index)\n";
+    outs() << "  Unresolved calls: " << UnresolvedCount << "\n";
+
     if (Verbose) {
+        if (Table.isValid()) {
+            outs() << "\n--- Table Slots (@" << Table.getName() << ") ---\n";
+            for (size_t i = 0; i < Table.size(); ++i) {
+                const TableSlot *S = Table.getSlot(i);
+                if (S->isNull()) {
+                    outs() << "  [" << i << "] (null)\n";
+                } else {
+                    outs() << "  [" << i << "] @" << S->func->getName()
+                           << ": " << S->sig.toString() << "\n";
+                }
+            }
+        }
+
+        if (!CallSites.empty()) {
+            outs() << "\n--- Call Sites Detail ---\n";
+            for (size_t i = 0; i < CallSites.size(); ++i) {
+                const CallSiteInfo &CSI = CallSites[i];
+                outs() << "  #" << i << " in " << CSI.getLocationString() << ": ["
+                       << toString(CSI.kind) << "] sig=" << CSI.expectedSig.toString();
+                if (CSI.isDirect()) {
+                    outs() << " -> @" << CSI.directCallee->getName();
+                } else if (CSI.isTableIndirect()) {
+                    if (CSI.hasConstantIndex) {
+                        outs() << " (constant index " << CSI.constantIndex << ")";
+                    } else {
+                        outs() << " (variable index)";
+                    }
+                }
+                outs() << "\n";
+            }
+        }
+
         outs() << "\n--- Functions & Normalized Wasm Signatures ---\n";
         for (const Function &F : *M) {
             if (F.isDeclaration())
@@ -81,7 +162,28 @@ int main(int argc, char **argv) {
         }
     }
 
-    outs() << "Status: Module parsed and verified successfully.\n";
+    // Build signature-filtered CallGraph
+    CallGraph CG = CallGraph::buildSignatureFiltered(*M, Table);
+    outs() << "\n";
+    CG.dumpSummary(outs());
+
+    if (!DotFilename.empty()) {
+        if (CG.writeDOT(DotFilename)) {
+            outs() << "Wrote CallGraph DOT to: " << DotFilename << "\n";
+        } else {
+            errs() << "Error: failed to write DOT to " << DotFilename << "\n";
+        }
+    }
+
+    if (!JsonFilename.empty()) {
+        if (CG.writeJSON(JsonFilename, M->getModuleIdentifier())) {
+            outs() << "Wrote CallGraph JSON to: " << JsonFilename << "\n";
+        } else {
+            errs() << "Error: failed to write JSON to " << JsonFilename << "\n";
+        }
+    }
+
+    outs() << "\nStatus: Module parsed and analyzed successfully.\n";
 
     return 0;
 }

@@ -19,6 +19,9 @@ add_definitions(${LLVM_DEFINITIONS_LIST})
 # Analysis static library
 add_library(WasmAnalysisLib STATIC
     src/WasmSig.cpp
+    src/TableInfo.cpp
+    src/CallSiteFinder.cpp
+    src/CallGraph.cpp
 )
 target_link_libraries(WasmAnalysisLib PUBLIC LLVM)
 target_include_directories(WasmAnalysisLib PUBLIC include/)
@@ -34,3 +37,30 @@ add_executable(test-wasmsig
     tests/test_wasmsig.cpp
 )
 target_link_libraries(test-wasmsig PRIVATE WasmAnalysisLib)
+
+# Unit test: TableInfo parsing and mutability
+add_executable(test-tableinfo
+    tests/test_tableinfo.cpp
+)
+target_link_libraries(test-tableinfo PRIVATE WasmAnalysisLib)
+
+# Unit test: CallSiteFinder classification
+add_executable(test-callsitefinder
+    tests/test_callsitefinder.cpp
+)
+target_link_libraries(test-callsitefinder PRIVATE WasmAnalysisLib)
+
+# Unit test: CallGraph data structure
+add_executable(test-callgraph
+    tests/test_callgraph.cpp
+)
+target_link_libraries(test-callgraph PRIVATE WasmAnalysisLib)
+
+# Enable CTest
+enable_testing()
+add_test(NAME test-wasmsig COMMAND test-wasmsig)
+add_test(NAME test-tableinfo COMMAND test-tableinfo)
+add_test(NAME test-callsitefinder COMMAND test-callsitefinder)
+add_test(NAME test-callgraph COMMAND test-callgraph)
+
+
