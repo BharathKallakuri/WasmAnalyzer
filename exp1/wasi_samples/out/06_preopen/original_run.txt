@@ -1,0 +1,2 @@
+preopen fd=3 path=.
+[exit code 0]

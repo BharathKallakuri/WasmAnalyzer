@@ -1,0 +1,2 @@
+Loading Wasm: /home/bharath-kallakuri/NotDecAnalysis/exp1/wasi_samples/out/13_struct_shared/13_struct_shared.wasm
+IR dumped to /home/bharath-kallakuri/NotDecAnalysis/exp1/wasi_samples/out/13_struct_shared/.tmp_13_struct_shared.opt.ll

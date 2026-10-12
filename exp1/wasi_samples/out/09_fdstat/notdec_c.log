@@ -1,0 +1,127 @@
+Loading Wasm: /home/bharath-kallakuri/NotDecAnalysis/exp1/wasi_samples/out/09_fdstat/09_fdstat.wasm
+/home/bharath-kallakuri/NotDecAnalysis/NotDec/external/NotDec-wasm2llvm/lib/notdec-wasm2llvm/parser.cpp:401: Warning: Set $.rodata data segment as constant because of its NAME.
+ ============== LinearAllocationRecovery  ===============
+Try to guess stack pointer:
+@__stack_pointer = internal global i32 66640(score: 4)
+Selected stack pointer: @__stack_pointer = internal global i32 66640
+Select stack pointer because of its NAME: @__stack_pointer = internal global i32 66640
+stack direction: negative (4)
+Try to guess stack pointer:
+@__stack_pointer = internal global i32 66640, !notdec.stackpointer !0(score: 4)
+Selected stack pointer: @__stack_pointer = internal global i32 66640, !notdec.stackpointer !0
+Select stack pointer because of its NAME: @__stack_pointer = internal global i32 66640, !notdec.stackpointer !0
+stack direction: negative (4)
+(Bottom-Up) Processing SCC: fd_fdstat_get
+Warning: Summary and result may be incorrect due to external function: fd_fdstat_get
+(Bottom-Up) Processing SCC: fd_filestat_get
+Warning: Summary and result may be incorrect due to external function: fd_filestat_get
+(Bottom-Up) Processing SCC: fd_write
+Warning: Summary and result may be incorrect due to external function: fd_write
+(Top-Down) Processing Func: fd_prestat_get,str_len,print,print_num,find_preopen,_start
+(Top-Down) Processing Func: fd_write
+(Top-Down) Processing Func: fd_filestat_get
+(Top-Down) Processing Func: fd_fdstat_get
+Bottom up phase done! SCC count:4
+Memory Type: undef32
+ERROR: Memory Type is void!: undef32
+Error: failed to get global at offset: 1056
+Error: failed to get global at offset: 1033
+Error: failed to get global at offset: 1024
+Error: failed to get global at offset: 1091
+Error: failed to get global at offset: 1073
+Error: failed to get global at offset: 1049
+Error: failed to get global at offset: 1041
+Error: failed to get global at offset: 1091
+======== dumping CFG due to an error =============
+
+ [B0 (ENTRY)]
+   1: if ((fd_fdstat_get(1, (void *)&stack__24) & 65535) == 0) {
+    print((char *)1056);
+    ;
+    print_num((unsigned long long)stack__24);
+    print((char *)1033);
+    print_num(0ULL);
+    print((char *)1024);
+    print_num(llvm_undef_i64());
+    print((char *)1091);
+}
+   2: new_217 = find_preopen()
+   3: if (new_217 == -1 || (fd_filestat_get(new_217, (void *)&stack__88) & 65535) != 0)
+    return;
+   Succs (1): B4
+
+ [B4]
+  brif_next10:
+   1: print((char *)1073)
+   2: print_num(0ULL)
+   3: print((char *)1049)
+   4: print_num(llvm_undef_i64())
+   5: print((char *)1041)
+   6: print_num(llvm_undef_i64())
+   7: print((char *)1091)
+   8: return;
+   Preds (2): B2 B0
+
+ [B5]
+   1: return;
+   Preds (1): B2
+
+/home/bharath-kallakuri/NotDecAnalysis/NotDec/external/NotDec-llvm2c/lib/notdec-llvm2c/Phoenix.cpp:544: Error: Can't collapse edge! function: _start, edge: 2 -> 4
+timeout: the monitored command dumped core
+--- full run failed; retrying with NOTDEC_DISABLE_INTERPROC=1 NOTDEC_SAT_DISABLE=1 ---
+Loading Wasm: /home/bharath-kallakuri/NotDecAnalysis/exp1/wasi_samples/out/09_fdstat/09_fdstat.wasm
+/home/bharath-kallakuri/NotDecAnalysis/NotDec/external/NotDec-wasm2llvm/lib/notdec-wasm2llvm/parser.cpp:401: Warning: Set $.rodata data segment as constant because of its NAME.
+ ============== LinearAllocationRecovery  ===============
+Try to guess stack pointer:
+@__stack_pointer = internal global i32 66640(score: 4)
+Selected stack pointer: @__stack_pointer = internal global i32 66640
+Select stack pointer because of its NAME: @__stack_pointer = internal global i32 66640
+stack direction: negative (4)
+Try to guess stack pointer:
+@__stack_pointer = internal global i32 66640, !notdec.stackpointer !0(score: 4)
+Selected stack pointer: @__stack_pointer = internal global i32 66640, !notdec.stackpointer !0
+Select stack pointer because of its NAME: @__stack_pointer = internal global i32 66640, !notdec.stackpointer !0
+stack direction: negative (4)
+Warning: Summary and result may be incorrect due to external function: fd_fdstat_get
+Warning: Summary and result may be incorrect due to external function: fd_filestat_get
+Warning: Summary and result may be incorrect due to external function: fd_write
+Warning: Summary and result may be incorrect due to external function: fd_prestat_get
+No memory node found
+Memory Type: void*
+ERROR: Memory Type is void!: void*
+======== dumping CFG due to an error =============
+
+ [B0 (ENTRY)]
+   1: if ((fd_fdstat_get(1, (undef32)&stack__24) & 65535) == 0) {
+    print(1056);
+    ;
+    print_num((unsigned long long)stack__24);
+    print(1033);
+    print_num(0ULL);
+    print(1024);
+    print_num(llvm_undef_i64());
+    print(1091);
+}
+   2: new_1922 = find_preopen()
+   3: if (new_1922 == -1 || (fd_filestat_get(new_1922, (undef32)&stack__88) & 65535) != 0)
+    return;
+   Succs (1): B4
+
+ [B4]
+  brif_next10:
+   1: print(1073)
+   2: print_num(0ULL)
+   3: print(1049)
+   4: print_num(llvm_undef_i64())
+   5: print(1041)
+   6: print_num(llvm_undef_i64())
+   7: print(1091)
+   8: return;
+   Preds (2): B0 B2
+
+ [B5]
+   1: return;
+   Preds (1): B2
+
+/home/bharath-kallakuri/NotDecAnalysis/NotDec/external/NotDec-llvm2c/lib/notdec-llvm2c/Phoenix.cpp:544: Error: Can't collapse edge! function: _start, edge: 2 -> 4
+timeout: the monitored command dumped core

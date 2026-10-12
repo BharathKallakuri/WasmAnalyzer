@@ -1,0 +1,3 @@
+resolution_ns=1
+elapsed_ns=2772
+[exit code 0]

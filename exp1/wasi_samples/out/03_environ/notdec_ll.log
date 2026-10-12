@@ -1,0 +1,23 @@
+Loading Wasm: /home/bharath-kallakuri/NotDecAnalysis/exp1/wasi_samples/out/03_environ/03_environ.wasm
+/home/bharath-kallakuri/NotDecAnalysis/NotDec/external/NotDec-wasm2llvm/lib/notdec-wasm2llvm/parser.cpp:401: Warning: Set $.rodata data segment as constant because of its NAME.
+ ============== LinearAllocationRecovery  ===============
+Try to guess stack pointer:
+@__stack_pointer = internal global i32 68880(score: 3)
+Selected stack pointer: @__stack_pointer = internal global i32 68880
+Select stack pointer because of its NAME: @__stack_pointer = internal global i32 68880
+stack direction: negative (3)
+Merging 3 stores in func _start into memset at   %5 = inttoptr i32 %4 to i8*:   store i32 0, i32* %2, align 4
+Try to guess stack pointer:
+@__stack_pointer = internal global i32 68880, !notdec.stackpointer !0(score: 3)
+Selected stack pointer: @__stack_pointer = internal global i32 68880, !notdec.stackpointer !0
+Select stack pointer because of its NAME: @__stack_pointer = internal global i32 68880, !notdec.stackpointer !0
+stack direction: negative (3)
+(Bottom-Up) Processing SCC: environ_sizes_get
+Warning: Summary and result may be incorrect due to external function: environ_sizes_get
+(Bottom-Up) Processing SCC: environ_get
+Warning: Summary and result may be incorrect due to external function: environ_get
+(Top-Down) Processing Func: fd_write,str_len,print,print_num,_start
+(Top-Down) Processing Func: environ_get
+(Top-Down) Processing Func: environ_sizes_get
+Bottom up phase done! SCC count:3
+IR dumped to /home/bharath-kallakuri/NotDecAnalysis/exp1/wasi_samples/out/03_environ/.tmp_03_environ.ll

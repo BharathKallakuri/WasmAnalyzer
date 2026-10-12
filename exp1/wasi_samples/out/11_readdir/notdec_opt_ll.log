@@ -1,0 +1,2 @@
+Loading Wasm: /home/bharath-kallakuri/NotDecAnalysis/exp1/wasi_samples/out/11_readdir/11_readdir.wasm
+IR dumped to /home/bharath-kallakuri/NotDecAnalysis/exp1/wasi_samples/out/11_readdir/.tmp_11_readdir.opt.ll

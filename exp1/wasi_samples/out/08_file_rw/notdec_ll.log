@@ -1,0 +1,36 @@
+Loading Wasm: /home/bharath-kallakuri/NotDecAnalysis/exp1/wasi_samples/out/08_file_rw/08_file_rw.wasm
+/home/bharath-kallakuri/NotDecAnalysis/NotDec/external/NotDec-wasm2llvm/lib/notdec-wasm2llvm/parser.cpp:401: Warning: Set $.rodata data segment as constant because of its NAME.
+ ============== LinearAllocationRecovery  ===============
+Try to guess stack pointer:
+@__stack_pointer = internal global i32 66624(score: 7)
+Selected stack pointer: @__stack_pointer = internal global i32 66624
+Select stack pointer because of its NAME: @__stack_pointer = internal global i32 66624
+stack direction: negative (7)
+Merging 3 stores in func roundtrip into memset at   %6 = inttoptr i32 %5 to i8*:   store i64 0, i64* %3, align 8
+Merging 1 stores in func record_fill into memset at   %10 = inttoptr i32 %9 to i8*:   store i64 0, i64* %8, align 8
+Try to guess stack pointer:
+@__stack_pointer = internal global i32 66624, !notdec.stackpointer !0(score: 7)
+Selected stack pointer: @__stack_pointer = internal global i32 66624, !notdec.stackpointer !0
+Select stack pointer because of its NAME: @__stack_pointer = internal global i32 66624, !notdec.stackpointer !0
+stack direction: negative (7)
+(Bottom-Up) Processing SCC: fd_prestat_get
+Warning: Summary and result may be incorrect due to external function: fd_prestat_get
+(Bottom-Up) Processing SCC: fd_write
+Warning: Summary and result may be incorrect due to external function: fd_write
+(Bottom-Up) Processing SCC: path_open
+Warning: Summary and result may be incorrect due to external function: path_open
+(Bottom-Up) Processing SCC: fd_seek
+Warning: Summary and result may be incorrect due to external function: fd_seek
+(Bottom-Up) Processing SCC: fd_read
+Warning: Summary and result may be incorrect due to external function: fd_read
+(Bottom-Up) Processing SCC: fd_close
+Warning: Summary and result may be incorrect due to external function: fd_close
+(Top-Down) Processing Func: clock_time_get,find_preopen,str_len,print,record_fill,record_equal,roundtrip,print_num,print_int,_start
+(Top-Down) Processing Func: fd_close
+(Top-Down) Processing Func: fd_read
+(Top-Down) Processing Func: fd_seek
+(Top-Down) Processing Func: path_open
+(Top-Down) Processing Func: fd_write
+(Top-Down) Processing Func: fd_prestat_get
+Bottom up phase done! SCC count:7
+IR dumped to /home/bharath-kallakuri/NotDecAnalysis/exp1/wasi_samples/out/08_file_rw/.tmp_08_file_rw.ll

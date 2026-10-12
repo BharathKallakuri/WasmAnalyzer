@@ -1,0 +1,10 @@
+(module
+  (table 2 funcref)
+  (elem (i32.const 0) $f1 $f2)
+  (func $f1 (param i32) (result i32) (i32.add (local.get 0) (i32.const 1)))
+  (func $f2 (param i32) (result i32) (i32.mul (local.get 0) (i32.const 2)))
+  (type $sig (func (param i32) (result i32)))
+  (func (export "test") (param i32) (result i32)
+    (call_indirect (type $sig) (local.get 0) (i32.const 1))
+  )
+)

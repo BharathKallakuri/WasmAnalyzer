@@ -1,0 +1,123 @@
+Loading Wasm: /home/bharath-kallakuri/NotDecAnalysis/exp1/wasi_samples/out/05_random/05_random.wasm
+/home/bharath-kallakuri/NotDecAnalysis/NotDec/external/NotDec-wasm2llvm/lib/notdec-wasm2llvm/parser.cpp:401: Warning: Set $.rodata data segment as constant because of its NAME.
+ ============== LinearAllocationRecovery  ===============
+Try to guess stack pointer:
+@__stack_pointer = internal global i32 66576(score: 4)
+Selected stack pointer: @__stack_pointer = internal global i32 66576
+Select stack pointer because of its NAME: @__stack_pointer = internal global i32 66576
+stack direction: negative (4)
+Try to guess stack pointer:
+@__stack_pointer = internal global i32 66576, !notdec.stackpointer !0(score: 4)
+Selected stack pointer: @__stack_pointer = internal global i32 66576, !notdec.stackpointer !0
+Select stack pointer because of its NAME: @__stack_pointer = internal global i32 66576, !notdec.stackpointer !0
+stack direction: negative (4)
+(Bottom-Up) Processing SCC: random_get
+Warning: Summary and result may be incorrect due to external function: random_get
+(Top-Down) Processing Func: fd_write,fill,str_len,print,print_num,_start
+(Top-Down) Processing Func: random_get
+Bottom up phase done! SCC count:2
+Memory Type: undef32
+ERROR: Memory Type is void!: undef32
+Error: failed to get global at offset: 1029
+Error: failed to get global at offset: 1034
+Error: failed to get global at offset: 1024
+Error: failed to get global at offset: 1034
+Error: Struct/Union type with non-constant index!
+======== dumping CFG due to an error =============
+
+ [B0 (ENTRY)]
+   1: *(char *)*(&stack__32 + 10) = 0i8
+   2: phi_606 = _arg_0
+   3: stack__36_0 = 20
+   4: if (_arg_0 == 0ULL) {
+    *(*(&stack__32 + 9))[1] = 48i8;
+    phi_606 = (unsigned long long)0LL;
+    stack__36_0 = 19;
+}
+   5: ;
+   6: ;
+   7: stack__36_1 = stack__36_0
+   8: stack__8_0 = _arg_0
+   Succs (1): B3
+
+ [B3]
+  loop_entry:
+   1: while (({
+    ;
+    ;
+    ;
+    phi_606 != 0ULL;
+}))
+    {
+        new_632 = stack__36_1 + -1;
+        *stack__32[new_632] = (char)(stack__8_0 % 10ULL) + 48i8;
+        new_672 = stack__8_0 / 10ULL;
+        phi_606 = new_672;
+        stack__36_1 = new_632;
+        stack__8_0 = new_672;
+    }
+   2: print(stack__32[stack__36_1])
+   3: return;
+   Preds (2): B0 B2
+
+/home/bharath-kallakuri/NotDecAnalysis/NotDec/external/NotDec-llvm2c/lib/notdec-llvm2c/Phoenix.cpp:544: Error: Can't collapse edge! function: print_num, edge: 2 -> 3
+timeout: the monitored command dumped core
+--- full run failed; retrying with NOTDEC_DISABLE_INTERPROC=1 NOTDEC_SAT_DISABLE=1 ---
+Loading Wasm: /home/bharath-kallakuri/NotDecAnalysis/exp1/wasi_samples/out/05_random/05_random.wasm
+/home/bharath-kallakuri/NotDecAnalysis/NotDec/external/NotDec-wasm2llvm/lib/notdec-wasm2llvm/parser.cpp:401: Warning: Set $.rodata data segment as constant because of its NAME.
+ ============== LinearAllocationRecovery  ===============
+Try to guess stack pointer:
+@__stack_pointer = internal global i32 66576(score: 4)
+Selected stack pointer: @__stack_pointer = internal global i32 66576
+Select stack pointer because of its NAME: @__stack_pointer = internal global i32 66576
+stack direction: negative (4)
+Try to guess stack pointer:
+@__stack_pointer = internal global i32 66576, !notdec.stackpointer !0(score: 4)
+Selected stack pointer: @__stack_pointer = internal global i32 66576, !notdec.stackpointer !0
+Select stack pointer because of its NAME: @__stack_pointer = internal global i32 66576, !notdec.stackpointer !0
+stack direction: negative (4)
+Warning: Summary and result may be incorrect due to external function: random_get
+Warning: Summary and result may be incorrect due to external function: fd_write
+No memory node found
+Memory Type: void*
+ERROR: Memory Type is void!: void*
+Error: Struct/Union type with non-constant index!
+======== dumping CFG due to an error =============
+
+ [B0 (ENTRY)]
+   1: *(char *)*(&stack__32 + 10) = 0i8
+   2: phi_1301 = _arg_0
+   3: stack__36_0 = 20
+   4: if (_arg_0 == 0ULL) {
+    *(*(&stack__32 + 9))[1] = 48i8;
+    phi_1301 = (unsigned long long)0LL;
+    stack__36_0 = 19;
+}
+   5: ;
+   6: ;
+   7: stack__36_1 = stack__36_0
+   8: stack__8_0 = _arg_0
+   Succs (1): B3
+
+ [B3]
+  loop_entry:
+   1: while (({
+    ;
+    ;
+    ;
+    phi_1301 != 0ULL;
+}))
+    {
+        new_1334 = stack__36_1 + -1;
+        *stack__32[new_1334] = (char)(stack__8_0 % 10ULL) + 48i8;
+        new_1377 = stack__8_0 / 10ULL;
+        phi_1301 = new_1377;
+        stack__36_1 = new_1334;
+        stack__8_0 = new_1377;
+    }
+   2: print((undef32)&stack__32[stack__36_1])
+   3: return;
+   Preds (2): B0 B2
+
+/home/bharath-kallakuri/NotDecAnalysis/NotDec/external/NotDec-llvm2c/lib/notdec-llvm2c/Phoenix.cpp:544: Error: Can't collapse edge! function: print_num, edge: 2 -> 3
+timeout: the monitored command dumped core

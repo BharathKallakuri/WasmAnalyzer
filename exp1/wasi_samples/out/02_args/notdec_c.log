@@ -1,0 +1,127 @@
+Loading Wasm: /home/bharath-kallakuri/NotDecAnalysis/exp1/wasi_samples/out/02_args/02_args.wasm
+/home/bharath-kallakuri/NotDecAnalysis/NotDec/external/NotDec-wasm2llvm/lib/notdec-wasm2llvm/parser.cpp:401: Warning: Set $.rodata data segment as constant because of its NAME.
+ ============== LinearAllocationRecovery  ===============
+Try to guess stack pointer:
+@__stack_pointer = internal global i32 67152(score: 3)
+Selected stack pointer: @__stack_pointer = internal global i32 67152
+Select stack pointer because of its NAME: @__stack_pointer = internal global i32 67152
+stack direction: negative (3)
+Merging 3 stores in func _start into memset at   %5 = inttoptr i32 %4 to i8*:   store i32 0, i32* %2, align 4
+Try to guess stack pointer:
+@__stack_pointer = internal global i32 67152, !notdec.stackpointer !0(score: 3)
+Selected stack pointer: @__stack_pointer = internal global i32 67152, !notdec.stackpointer !0
+Select stack pointer because of its NAME: @__stack_pointer = internal global i32 67152, !notdec.stackpointer !0
+stack direction: negative (3)
+(Bottom-Up) Processing SCC: args_sizes_get
+Warning: Summary and result may be incorrect due to external function: args_sizes_get
+(Bottom-Up) Processing SCC: args_get
+Warning: Summary and result may be incorrect due to external function: args_get
+(Top-Down) Processing Func: fd_write,str_len,print,print_num,_start
+(Top-Down) Processing Func: args_get
+(Top-Down) Processing Func: args_sizes_get
+Bottom up phase done! SCC count:3
+Memory Type: struct MEMORY_2834*
+Error: failed to get global at offset: 1024
+Error: failed to get global at offset: 1030
+Error: failed to get global at offset: 1030
+Structure analysis stopped making progress, quitting. Func: _start
+======== dumping CFG due to an error =============
+
+ [B0 (ENTRY)]
+   1: *(char *)*(&stack__32 + 10) = 0i8
+   2: phi_535 = _arg_0
+   3: stack__36_0 = 20
+   4: if (_arg_0 == 0ULL) {
+    *(*(&stack__32 + 9))[1] = 48i8;
+    phi_535 = (unsigned long long)0LL;
+    stack__36_0 = 19;
+}
+   5: ;
+   6: ;
+   7: stack__36_1 = stack__36_0
+   8: stack__8_0 = _arg_0
+   Succs (1): B3
+
+ [B3]
+  loop_entry:
+   1: while (({
+    ;
+    ;
+    ;
+    phi_535 != 0ULL;
+}))
+    {
+        new_561 = stack__36_1 + -1;
+        *stack__32[new_561] = (char)(stack__8_0 % 10ULL) + 48i8;
+        new_601 = stack__8_0 / 10ULL;
+        phi_535 = new_601;
+        stack__36_1 = new_561;
+        stack__8_0 = new_601;
+    }
+   2: print(stack__32[stack__36_1])
+   3: return;
+   Preds (2): B0 B2
+
+/home/bharath-kallakuri/NotDecAnalysis/NotDec/external/NotDec-llvm2c/lib/notdec-llvm2c/Phoenix.cpp:544: Error: Can't collapse edge! function: print_num, edge: 2 -> 3
+timeout: the monitored command dumped core
+--- full run failed; retrying with NOTDEC_DISABLE_INTERPROC=1 NOTDEC_SAT_DISABLE=1 ---
+Loading Wasm: /home/bharath-kallakuri/NotDecAnalysis/exp1/wasi_samples/out/02_args/02_args.wasm
+/home/bharath-kallakuri/NotDecAnalysis/NotDec/external/NotDec-wasm2llvm/lib/notdec-wasm2llvm/parser.cpp:401: Warning: Set $.rodata data segment as constant because of its NAME.
+ ============== LinearAllocationRecovery  ===============
+Try to guess stack pointer:
+@__stack_pointer = internal global i32 67152(score: 3)
+Selected stack pointer: @__stack_pointer = internal global i32 67152
+Select stack pointer because of its NAME: @__stack_pointer = internal global i32 67152
+stack direction: negative (3)
+Merging 3 stores in func _start into memset at   %5 = inttoptr i32 %4 to i8*:   store i32 0, i32* %2, align 4
+Try to guess stack pointer:
+@__stack_pointer = internal global i32 67152, !notdec.stackpointer !0(score: 3)
+Selected stack pointer: @__stack_pointer = internal global i32 67152, !notdec.stackpointer !0
+Select stack pointer because of its NAME: @__stack_pointer = internal global i32 67152, !notdec.stackpointer !0
+stack direction: negative (3)
+Warning: Summary and result may be incorrect due to external function: args_sizes_get
+Warning: Summary and result may be incorrect due to external function: args_get
+Warning: Summary and result may be incorrect due to external function: fd_write
+Warning: Offset edge is not pointer type!
+Warning: Offset edge is not pointer type!
+Memory Type: struct MEMORY_3155*
+Structure analysis stopped making progress, quitting. Func: _start
+======== dumping CFG due to an error =============
+
+ [B0 (ENTRY)]
+   1: **(&stack__32 + 10) = 0i8
+   2: phi_819 = _arg_0
+   3: stack__36_0 = 20
+   4: if (_arg_0 == 0ULL) {
+    (*(&stack__32 + 9))[1] = 48i8;
+    phi_819 = (unsigned long long)0LL;
+    stack__36_0 = 19;
+}
+   5: ;
+   6: ;
+   7: stack__36_1 = stack__36_0
+   8: stack__8_0 = _arg_0
+   Succs (1): B3
+
+ [B3]
+  loop_entry:
+   1: while (({
+    ;
+    ;
+    ;
+    phi_819 != 0ULL;
+}))
+    {
+        new_852 = stack__36_1 + -1;
+        stack__32[new_852] = (char)(stack__8_0 % 10ULL) + 48i8;
+        new_895 = stack__8_0 / 10ULL;
+        phi_819 = new_895;
+        stack__36_1 = new_852;
+        stack__8_0 = new_895;
+    }
+   2: print((undef32)&stack__32[stack__36_1])
+   3: return;
+   Preds (2): B0 B2
+
+/home/bharath-kallakuri/NotDecAnalysis/NotDec/external/NotDec-llvm2c/lib/notdec-llvm2c/Phoenix.cpp:544: Error: Can't collapse edge! function: print_num, edge: 2 -> 3
+timeout: the monitored command dumped core

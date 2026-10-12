@@ -1,0 +1,2 @@
+Loading Wasm: /home/bharath-kallakuri/NotDecAnalysis/exp1/wasi_samples/out/05_random/05_random.wasm
+IR dumped to /home/bharath-kallakuri/NotDecAnalysis/exp1/wasi_samples/out/05_random/.tmp_05_random.opt.ll

@@ -1,0 +1,22 @@
+Loading Wasm: /home/bharath-kallakuri/NotDecAnalysis/exp1/wasi_samples/out/06_preopen/06_preopen.wasm
+/home/bharath-kallakuri/NotDecAnalysis/NotDec/external/NotDec-wasm2llvm/lib/notdec-wasm2llvm/parser.cpp:401: Warning: Set $.rodata data segment as constant because of its NAME.
+ ============== LinearAllocationRecovery  ===============
+Try to guess stack pointer:
+@__stack_pointer = internal global i32 66624(score: 4)
+Selected stack pointer: @__stack_pointer = internal global i32 66624
+Select stack pointer because of its NAME: @__stack_pointer = internal global i32 66624
+stack direction: negative (4)
+Try to guess stack pointer:
+@__stack_pointer = internal global i32 66624, !notdec.stackpointer !0(score: 4)
+Selected stack pointer: @__stack_pointer = internal global i32 66624, !notdec.stackpointer !0
+Select stack pointer because of its NAME: @__stack_pointer = internal global i32 66624, !notdec.stackpointer !0
+stack direction: negative (4)
+(Bottom-Up) Processing SCC: fd_prestat_get
+Warning: Summary and result may be incorrect due to external function: fd_prestat_get
+(Bottom-Up) Processing SCC: fd_prestat_dir_name
+Warning: Summary and result may be incorrect due to external function: fd_prestat_dir_name
+(Top-Down) Processing Func: fd_write,find_preopen,str_len,print,print_num,_start
+(Top-Down) Processing Func: fd_prestat_dir_name
+(Top-Down) Processing Func: fd_prestat_get
+Bottom up phase done! SCC count:3
+IR dumped to /home/bharath-kallakuri/NotDecAnalysis/exp1/wasi_samples/out/06_preopen/.tmp_06_preopen.ll

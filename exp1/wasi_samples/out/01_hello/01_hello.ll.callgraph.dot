@@ -1,0 +1,7 @@
+digraph "Call graph: 01_hello.ll" {
+	label="Call graph: 01_hello.ll";
+
+	Node0x5644fb2a7480 [shape=record,label="{fd_write}"];
+	Node0x5644fb2a7560 [shape=record,label="{_start}"];
+	Node0x5644fb2a7560 -> Node0x5644fb2a7480;
+}

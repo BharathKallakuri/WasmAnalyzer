@@ -1,0 +1,16 @@
+Loading Wasm: /home/bharath-kallakuri/NotDecAnalysis/exp1/wasi_samples/out/tricky_14_early_return/tricky_14_early_return.wasm
+/home/bharath-kallakuri/NotDecAnalysis/NotDec/external/NotDec-wasm2llvm/lib/notdec-wasm2llvm/parser.cpp:401: Warning: Set $.rodata data segment as constant because of its NAME.
+ ============== LinearAllocationRecovery  ===============
+Try to guess stack pointer:
+@__stack_pointer = internal global i32 66592(score: 4)
+Selected stack pointer: @__stack_pointer = internal global i32 66592
+Select stack pointer because of its NAME: @__stack_pointer = internal global i32 66592
+stack direction: negative (4)
+Try to guess stack pointer:
+@__stack_pointer = internal global i32 66592, !notdec.stackpointer !0(score: 4)
+Selected stack pointer: @__stack_pointer = internal global i32 66592, !notdec.stackpointer !0
+Select stack pointer because of its NAME: @__stack_pointer = internal global i32 66592, !notdec.stackpointer !0
+stack direction: negative (4)
+(Top-Down) Processing Func: fd_write,str_len,print,first_negative,print_num,print_int,_start
+Bottom up phase done! SCC count:1
+IR dumped to /home/bharath-kallakuri/NotDecAnalysis/exp1/wasi_samples/out/tricky_14_early_return/.tmp_tricky_14_early_return.ll

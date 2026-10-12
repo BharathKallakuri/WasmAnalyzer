@@ -1,0 +1,1 @@
+written through WASI path_open + fd_write

@@ -1,0 +1,142 @@
+Loading Wasm: /home/bharath-kallakuri/NotDecAnalysis/exp1/wasi_samples/out/07_file_write/07_file_write.wasm
+/home/bharath-kallakuri/NotDecAnalysis/NotDec/external/NotDec-wasm2llvm/lib/notdec-wasm2llvm/parser.cpp:401: Warning: Set $.rodata data segment as constant because of its NAME.
+ ============== LinearAllocationRecovery  ===============
+Try to guess stack pointer:
+@__stack_pointer = internal global i32 66688(score: 6)
+Selected stack pointer: @__stack_pointer = internal global i32 66688
+Select stack pointer because of its NAME: @__stack_pointer = internal global i32 66688
+stack direction: negative (6)
+Merging 2 stores in func write_file into memset at   %5 = inttoptr i32 %4 to i8*:   store i32 0, i32* %2, align 4
+Try to guess stack pointer:
+@__stack_pointer = internal global i32 66688, !notdec.stackpointer !0(score: 6)
+Selected stack pointer: @__stack_pointer = internal global i32 66688, !notdec.stackpointer !0
+Select stack pointer because of its NAME: @__stack_pointer = internal global i32 66688, !notdec.stackpointer !0
+stack direction: negative (6)
+(Bottom-Up) Processing SCC: fd_prestat_get
+Warning: Summary and result may be incorrect due to external function: fd_prestat_get
+(Bottom-Up) Processing SCC: fd_write
+Warning: Summary and result may be incorrect due to external function: fd_write
+(Bottom-Up) Processing SCC: path_open
+Warning: Summary and result may be incorrect due to external function: path_open
+(Top-Down) Processing Func: fd_close,find_preopen,str_len,print,write_file,print_num,print_int,_start
+(Top-Down) Processing Func: path_open
+(Top-Down) Processing Func: fd_write
+(Top-Down) Processing Func: fd_prestat_get
+Bottom up phase done! SCC count:4
+Memory Type: undef32
+ERROR: Memory Type is void!: undef32
+Error: failed to get global at offset: 1026
+Error: failed to get global at offset: 1064
+Error: failed to get global at offset: 1042
+======== dumping CFG due to an error =============
+
+ [B0 (ENTRY)]
+   1: stack__20_0 = 1
+   2: stack__16_0 = 3
+   3: stack__12_0 = -1
+   4: loop_entry:
+;
+   5: ;
+   6: ;
+   7: ;
+   8: if (stack__20_0 == 0 || (unsigned int)stack__16_0 > 15)
+    return stack__12_0;
+   9: stack__20_1 = 0
+  10: stack__16_1 = stack__16_0
+  11: stack__12_1 = stack__12_0
+   T: (fd_prestat_get(stack__16_0, (void *)&stack__8) & 65535) == 0
+   Succs (2): B3 B5
+
+ [B3]
+   1: ;
+   2: stack__20_1 = 0
+   3: stack__16_1 = stack__16_0
+   4: stack__12_1 = stack__16_0
+   5: if (stack__8 != 0i8) {
+    stack__20_1 = stack__20_0;
+    stack__16_1 = stack__16_0 + 1;
+    stack__12_1 = stack__12_0;
+}
+   6: goto blk_exit9;
+   Preds (3): B1 B2 B0
+
+ [B5]
+  blk_exit9:
+   1: ;
+   2: ;
+   3: ;
+   4: stack__20_0 = stack__20_1
+   5: stack__16_0 = stack__16_1
+   6: stack__12_0 = stack__12_1
+   7: goto loop_entry;
+   Preds (3): B1 B2 B0
+
+/home/bharath-kallakuri/NotDecAnalysis/NotDec/external/NotDec-llvm2c/lib/notdec-llvm2c/Phoenix.cpp:544: Error: Can't collapse edge! function: find_preopen, edge: 2 -> 5
+timeout: the monitored command dumped core
+--- full run failed; retrying with NOTDEC_DISABLE_INTERPROC=1 NOTDEC_SAT_DISABLE=1 ---
+Loading Wasm: /home/bharath-kallakuri/NotDecAnalysis/exp1/wasi_samples/out/07_file_write/07_file_write.wasm
+/home/bharath-kallakuri/NotDecAnalysis/NotDec/external/NotDec-wasm2llvm/lib/notdec-wasm2llvm/parser.cpp:401: Warning: Set $.rodata data segment as constant because of its NAME.
+ ============== LinearAllocationRecovery  ===============
+Try to guess stack pointer:
+@__stack_pointer = internal global i32 66688(score: 6)
+Selected stack pointer: @__stack_pointer = internal global i32 66688
+Select stack pointer because of its NAME: @__stack_pointer = internal global i32 66688
+stack direction: negative (6)
+Merging 2 stores in func write_file into memset at   %5 = inttoptr i32 %4 to i8*:   store i32 0, i32* %2, align 4
+Try to guess stack pointer:
+@__stack_pointer = internal global i32 66688, !notdec.stackpointer !0(score: 6)
+Selected stack pointer: @__stack_pointer = internal global i32 66688, !notdec.stackpointer !0
+Select stack pointer because of its NAME: @__stack_pointer = internal global i32 66688, !notdec.stackpointer !0
+stack direction: negative (6)
+Warning: Summary and result may be incorrect due to external function: fd_prestat_get
+Warning: Summary and result may be incorrect due to external function: fd_write
+Warning: Summary and result may be incorrect due to external function: path_open
+Warning: Summary and result may be incorrect due to external function: fd_close
+No memory node found
+Memory Type: void*
+ERROR: Memory Type is void!: void*
+======== dumping CFG due to an error =============
+
+ [B0 (ENTRY)]
+   1: stack__20_0 = 1
+   2: stack__16_0 = 3
+   3: stack__12_0 = -1
+   4: loop_entry:
+;
+   5: ;
+   6: ;
+   7: ;
+   8: if (stack__20_0 == 0 || (unsigned int)stack__16_0 > 15)
+    return stack__12_0;
+   9: stack__20_1 = 0
+  10: stack__16_1 = stack__16_0
+  11: stack__12_1 = stack__12_0
+   T: (fd_prestat_get(stack__16_0, (undef32)&stack__8) & 65535) == 0
+   Succs (2): B3 B5
+
+ [B3]
+   1: ;
+   2: stack__20_1 = 0
+   3: stack__16_1 = stack__16_0
+   4: stack__12_1 = stack__16_0
+   5: if (stack__8 != 0i8) {
+    stack__20_1 = stack__20_0;
+    stack__16_1 = stack__16_0 + 1;
+    stack__12_1 = stack__12_0;
+}
+   6: goto blk_exit9;
+   Preds (3): B1 B0 B2
+
+ [B5]
+  blk_exit9:
+   1: ;
+   2: ;
+   3: ;
+   4: stack__20_0 = stack__20_1
+   5: stack__16_0 = stack__16_1
+   6: stack__12_0 = stack__12_1
+   7: goto loop_entry;
+   Preds (3): B1 B0 B2
+
+/home/bharath-kallakuri/NotDecAnalysis/NotDec/external/NotDec-llvm2c/lib/notdec-llvm2c/Phoenix.cpp:544: Error: Can't collapse edge! function: find_preopen, edge: 2 -> 5
+timeout: the monitored command dumped core
