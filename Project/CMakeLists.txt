@@ -23,6 +23,8 @@ add_library(WasmAnalysisLib STATIC
     src/CallSiteFinder.cpp
     src/CallGraph.cpp
     src/SigAnalysis.cpp
+    src/Devirtualize.cpp
+    src/Report.cpp
 )
 target_link_libraries(WasmAnalysisLib PUBLIC LLVM)
 target_include_directories(WasmAnalysisLib PUBLIC include/)
@@ -63,6 +65,24 @@ add_executable(test-siganalysis
 )
 target_link_libraries(test-siganalysis PRIVATE WasmAnalysisLib)
 
+# Unit test: Devirtualizer transform pass
+add_executable(test-devirtualize
+    tests/test_devirtualize.cpp
+)
+target_link_libraries(test-devirtualize PRIVATE WasmAnalysisLib)
+
+# Unit test: Report generator and 3 baselines
+add_executable(test-report
+    tests/test_report.cpp
+)
+target_link_libraries(test-report PRIVATE WasmAnalysisLib)
+
+# Soundness check on microbenchmarks
+add_executable(test-soundness
+    tests/test_soundness.cpp
+)
+target_link_libraries(test-soundness PRIVATE WasmAnalysisLib)
+
 # Enable CTest
 enable_testing()
 add_test(NAME test-wasmsig COMMAND test-wasmsig)
@@ -70,6 +90,12 @@ add_test(NAME test-tableinfo COMMAND test-tableinfo)
 add_test(NAME test-callsitefinder COMMAND test-callsitefinder)
 add_test(NAME test-callgraph COMMAND test-callgraph)
 add_test(NAME test-siganalysis COMMAND test-siganalysis)
+add_test(NAME test-devirtualize COMMAND test-devirtualize)
+add_test(NAME test-report COMMAND test-report)
+add_test(NAME test-soundness COMMAND test-soundness "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures")
+
+
+
 
 
 

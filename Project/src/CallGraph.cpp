@@ -125,7 +125,7 @@ bool CallGraph::setCandidates(llvm::CallBase *CB, const std::vector<llvm::Functi
     return true;
 }
 
-bool CallGraph::markDevirtualized(llvm::CallBase *CB, llvm::Function *Target) {
+bool CallGraph::markDevirtualized(llvm::CallBase *CB, llvm::Function *Target, llvm::CallBase *NewCB) {
     CallGraphEdge *Edge = getEdge(CB);
     if (!Edge) {
         return false;
@@ -137,6 +137,19 @@ bool CallGraph::markDevirtualized(llvm::CallBase *CB, llvm::Function *Target) {
     if (Target) {
         Edge->candidates.push_back(Target);
     }
+
+    if (NewCB && NewCB != CB) {
+        auto it = SiteIndexMap.find(CB);
+        if (it != SiteIndexMap.end()) {
+            size_t idx = it->second;
+            SiteIndexMap.erase(it);
+            SiteIndexMap[NewCB] = idx;
+        }
+        Edge->site.callInst = NewCB;
+        Edge->site.kind = CallKind::Direct;
+        Edge->site.directCallee = Target;
+    }
+
     return true;
 }
 

@@ -82,7 +82,7 @@ public:
     /// Refinement methods
     bool removeCandidate(llvm::CallBase *CB, llvm::Function *Callee);
     bool setCandidates(llvm::CallBase *CB, const std::vector<llvm::Function*> &NewCandidates);
-    bool markDevirtualized(llvm::CallBase *CB, llvm::Function *Target);
+    bool markDevirtualized(llvm::CallBase *CB, llvm::Function *Target, llvm::CallBase *NewCB = nullptr);
 
     /// Caller-based queries
     std::vector<const CallGraphEdge*> getEdgesForCaller(const llvm::Function *F) const;

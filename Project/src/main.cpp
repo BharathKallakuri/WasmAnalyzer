@@ -1,5 +1,7 @@
 #include "CallGraph.h"
 #include "CallSiteFinder.h"
+#include "Devirtualize.h"
+#include "Report.h"
 #include "SigAnalysis.h"
 #include "TableInfo.h"
 #include "WasmSig.h"
@@ -8,6 +10,7 @@
 #include <llvm/IR/Verifier.h>
 #include <llvm/IRReader/IRReader.h>
 #include <llvm/Support/CommandLine.h>
+#include <llvm/Support/FileSystem.h>
 #include <llvm/Support/InitLLVM.h>
 #include <llvm/Support/SourceMgr.h>
 #include <llvm/Support/raw_ostream.h>
@@ -34,6 +37,18 @@ static cl::opt<std::string> DotFilename(
 static cl::opt<std::string> JsonFilename(
     "json", cl::desc("Output call graph metrics to JSON file"),
     cl::value_desc("filename"), cl::Optional, cl::cat(ICallResolveCat));
+
+static cl::opt<std::string> ReportJsonFilename(
+    "report-json", cl::desc("Output 3-baseline comparison report to JSON file"),
+    cl::value_desc("filename"), cl::Optional, cl::cat(ICallResolveCat));
+
+static cl::opt<bool> PrintReport(
+    "report", cl::desc("Print comparative 3-baseline report table"),
+    cl::init(true), cl::cat(ICallResolveCat));
+
+static cl::opt<bool> NoDevirt(
+    "no-devirt", cl::desc("Disable LLVM IR devirtualization transform"),
+    cl::init(false), cl::cat(ICallResolveCat));
 
 static cl::opt<bool> Verbose(
     "v", cl::desc("Enable verbose logging"),
@@ -163,11 +178,17 @@ int main(int argc, char **argv) {
         }
     }
 
-    // Build signature-filtered CallGraph
-    CallGraph CG = CallGraph::buildSignatureFiltered(*M, Table);
+    // Build Baseline 1: All-of-Table
+    CallGraph B1 = CallGraph::buildAllOfTable(*M, Table);
 
-    // Run SigAnalysis Pass (refines constant index and unique signatures)
-    SigAnalysisResult SigRes = SigAnalysis::run(*M, Table, CG);
+    // Build Baseline 2: Signature-Filtered
+    CallGraph B2 = CallGraph::buildSignatureFiltered(*M, Table);
+
+    // Build Baseline 3: Final Devirtualized
+    CallGraph B3 = B2;
+
+    // Run SigAnalysis Pass (refines constant index and unique signatures on B3)
+    SigAnalysisResult SigRes = SigAnalysis::run(*M, Table, B3);
     outs() << "\n";
     SigRes.dumpSummary(outs());
 
@@ -180,11 +201,34 @@ int main(int argc, char **argv) {
         }
     }
 
+    // Devirtualize single-target indirect calls (unless disabled)
+    DevirtualizeStats DevirtStats;
+    if (!NoDevirt) {
+        DevirtStats = Devirtualizer::run(*M, SigRes, B3);
+        outs() << "\n";
+        DevirtStats.dump(outs());
+    }
+
     outs() << "\n";
-    CG.dumpSummary(outs());
+    B3.dumpSummary(outs());
+
+    // Generate Comparative 3-Baseline Report
+    ComparisonReport Rep = ReportGenerator::generate(M->getModuleIdentifier(), B1, B2, B3, DevirtStats);
+    if (PrintReport) {
+        outs() << "\n";
+        Rep.dumpText(outs());
+    }
+
+    if (!ReportJsonFilename.empty()) {
+        if (Rep.writeJSON(ReportJsonFilename)) {
+            outs() << "Wrote 3-Baseline comparison report JSON to: " << ReportJsonFilename << "\n";
+        } else {
+            errs() << "Error: failed to write report JSON to " << ReportJsonFilename << "\n";
+        }
+    }
 
     if (!DotFilename.empty()) {
-        if (CG.writeDOT(DotFilename)) {
+        if (B3.writeDOT(DotFilename)) {
             outs() << "Wrote CallGraph DOT to: " << DotFilename << "\n";
         } else {
             errs() << "Error: failed to write DOT to " << DotFilename << "\n";
@@ -192,14 +236,29 @@ int main(int argc, char **argv) {
     }
 
     if (!JsonFilename.empty()) {
-        if (CG.writeJSON(JsonFilename, M->getModuleIdentifier())) {
+        if (B3.writeJSON(JsonFilename, M->getModuleIdentifier())) {
             outs() << "Wrote CallGraph JSON to: " << JsonFilename << "\n";
         } else {
             errs() << "Error: failed to write JSON to " << JsonFilename << "\n";
         }
     }
 
-    outs() << "\nStatus: Module parsed and analyzed successfully.\n";
+    if (!OutputFilename.empty()) {
+        if (verifyModule(*M, &errs())) {
+            errs() << "Error: Transformed module failed LLVM verification!\n";
+            return 1;
+        }
+        std::error_code EC;
+        raw_fd_ostream Out(OutputFilename, EC, sys::fs::OF_Text);
+        if (EC) {
+            errs() << "Error: Failed to open output file " << OutputFilename << ": " << EC.message() << "\n";
+            return 1;
+        }
+        M->print(Out, nullptr);
+        outs() << "Wrote devirtualized IR to: " << OutputFilename << "\n";
+    }
+
+    outs() << "\nStatus: Module parsed, analyzed, and devirtualized successfully.\n";
 
     return 0;
 }
