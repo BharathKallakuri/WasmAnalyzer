@@ -11,6 +11,9 @@ echo "============================================================"
 
 # Step 1: Build the project
 echo "[1/4] Building with Ninja..."
+if [ ! -f "${BUILD_DIR}/build.ninja" ]; then
+    cmake -B "${BUILD_DIR}" -G Ninja -DCMAKE_CXX_COMPILER=clang++-14 -DCMAKE_C_COMPILER=clang-14
+fi
 ninja -C "${BUILD_DIR}"
 
 # Step 2: Run CTest unit test suites
