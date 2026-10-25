@@ -29,6 +29,7 @@ add_library(WasmAnalysisLib STATIC
     src/TypeDomain.cpp
     src/FlowFunctions.cpp
     src/RHSSolver.cpp
+    src/RHSPruner.cpp
 )
 target_link_libraries(WasmAnalysisLib PUBLIC LLVM)
 target_include_directories(WasmAnalysisLib PUBLIC include/)
@@ -105,6 +106,12 @@ add_executable(test-rhs-solver
 )
 target_link_libraries(test-rhs-solver PRIVATE WasmAnalysisLib)
 
+# Unit test: RHS Pruner Pass
+add_executable(test-rhs-pruner
+    tests/test_rhs_pruner.cpp
+)
+target_link_libraries(test-rhs-pruner PRIVATE WasmAnalysisLib)
+
 # Soundness check on microbenchmarks
 add_executable(test-soundness
     tests/test_soundness.cpp
@@ -124,6 +131,7 @@ add_test(NAME test-icfg COMMAND test-icfg "${CMAKE_CURRENT_SOURCE_DIR}/tests/fix
 add_test(NAME test-typedomain COMMAND test-typedomain)
 add_test(NAME test-flowfunctions COMMAND test-flowfunctions "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures")
 add_test(NAME test-rhs-solver COMMAND test-rhs-solver "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures")
+add_test(NAME test-rhs-pruner COMMAND test-rhs-pruner "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures")
 add_test(NAME test-soundness COMMAND test-soundness "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures")
 
 
