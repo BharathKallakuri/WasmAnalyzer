@@ -28,8 +28,14 @@ public:
     /// Checks if an address range is within constant memory.
     bool hasMemoryAt(uint64_t Addr, unsigned NumBytes) const;
 
+    /// Checks if an integer is within the finite domain (table slots or data addresses).
+    bool isDomainInt(int64_t Val) const;
+
     /// Total memory segments parsed.
     size_t getNumSegments() const { return Segments.size(); }
+
+    /// Maximum table size detected (or default 64).
+    size_t getMaxTableSize() const { return MaxTableSize; }
 
 private:
     struct Segment {
@@ -37,6 +43,7 @@ private:
         std::vector<uint8_t> Bytes;
     };
     std::vector<Segment> Segments;
+    size_t MaxTableSize = 64;
 
     void parseGlobals(const llvm::Module &M);
 };

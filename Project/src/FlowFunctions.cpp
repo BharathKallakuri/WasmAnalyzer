@@ -17,8 +17,15 @@ MemoryModel::MemoryModel(const llvm::Module &M) {
 
 void MemoryModel::parseGlobals(const llvm::Module &M) {
     Segments.clear();
+    MaxTableSize = 64;
 
     for (const llvm::GlobalVariable &GV : M.globals()) {
+        if (GV.getName().startswith("table_") || GV.getName() == "table_0") {
+            if (const auto *AT = llvm::dyn_cast<llvm::ArrayType>(GV.getValueType())) {
+                MaxTableSize = std::max<size_t>(MaxTableSize, AT->getNumElements());
+            }
+        }
+
         if (!GV.hasInitializer()) continue;
 
         uint64_t BaseAddr = 0;
@@ -114,6 +121,23 @@ bool MemoryModel::hasMemoryAt(uint64_t Addr, unsigned NumBytes) const {
     return readInt(Addr, NumBytes).hasValue();
 }
 
+bool MemoryModel::isDomainInt(int64_t Val) const {
+    // 1. Table slot indices and small case selectors: [0, MaxTableSize]
+    if (Val >= 0 && Val <= static_cast<int64_t>(MaxTableSize)) {
+        return true;
+    }
+
+    // 2. Constant memory data segment addresses
+    for (const Segment &Seg : Segments) {
+        if (Val >= static_cast<int64_t>(Seg.BaseAddr) &&
+            Val <= static_cast<int64_t>(Seg.BaseAddr + Seg.Bytes.size())) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
 // ============================================================================
 // FlowFunctions Implementation
 // ============================================================================
@@ -140,7 +164,9 @@ void FlowFunctions::handleBinaryOp(const llvm::BinaryOperator *BO,
                 case llvm::Instruction::Xor: res = v0 ^ v1; break;
                 default: return;
                 }
-                Out.push_back(Fact::createIndex(BO, res));
+                if (Mem.isDomainInt(res)) {
+                    Out.push_back(Fact::createIndex(BO, res));
+                }
             }
         }
         return;
@@ -165,7 +191,9 @@ void FlowFunctions::handleBinaryOp(const llvm::BinaryOperator *BO,
         case llvm::Instruction::Xor: res = 0; break;
         default: return;
         }
-        Out.push_back(Fact::createIndex(BO, res));
+        if (Mem.isDomainInt(res)) {
+            Out.push_back(Fact::createIndex(BO, res));
+        }
         return;
     }
 
@@ -183,7 +211,9 @@ void FlowFunctions::handleBinaryOp(const llvm::BinaryOperator *BO,
             case llvm::Instruction::Xor: res = k ^ c; break;
             default: return;
             }
-            Out.push_back(Fact::createIndex(BO, res));
+            if (Mem.isDomainInt(res)) {
+                Out.push_back(Fact::createIndex(BO, res));
+            }
         }
     } else if (Op1 == V) {
         if (const auto *CI0 = llvm::dyn_cast<llvm::ConstantInt>(Op0)) {
@@ -199,7 +229,9 @@ void FlowFunctions::handleBinaryOp(const llvm::BinaryOperator *BO,
             case llvm::Instruction::Xor: res = c ^ k; break;
             default: return;
             }
-            Out.push_back(Fact::createIndex(BO, res));
+            if (Mem.isDomainInt(res)) {
+                Out.push_back(Fact::createIndex(BO, res));
+            }
         }
     }
 }
@@ -430,6 +462,20 @@ std::vector<Fact> FlowFunctions::getReturnFlow(const llvm::Instruction *Call,
 
     if (InFact.isZero()) {
         Out.push_back(Fact::getZero()); // 0 -> 0
+
+        const llvm::Value *RetVal = RI->getReturnValue();
+        if (RetVal && !CB->getType()->isVoidTy()) {
+            if (const auto *CI = llvm::dyn_cast<llvm::ConstantInt>(RetVal)) {
+                if (Mem.isDomainInt(CI->getSExtValue())) {
+                    Out.push_back(Fact::createIndex(Call, CI->getSExtValue()));
+                }
+            } else {
+                TypeKind TK = classifyTypeKind(RetVal);
+                if (TK != TypeKind::Unknown) {
+                    Out.push_back(Fact::createType(Call, TK));
+                }
+            }
+        }
         return Out;
     }
 

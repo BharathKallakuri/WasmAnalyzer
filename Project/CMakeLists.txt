@@ -28,6 +28,7 @@ add_library(WasmAnalysisLib STATIC
     src/ICFG.cpp
     src/TypeDomain.cpp
     src/FlowFunctions.cpp
+    src/RHSSolver.cpp
 )
 target_link_libraries(WasmAnalysisLib PUBLIC LLVM)
 target_include_directories(WasmAnalysisLib PUBLIC include/)
@@ -98,6 +99,12 @@ add_executable(test-flowfunctions
 )
 target_link_libraries(test-flowfunctions PRIVATE WasmAnalysisLib)
 
+# Unit test: RHS / IFDS Worklist Solver
+add_executable(test-rhs-solver
+    tests/test_rhs_solver.cpp
+)
+target_link_libraries(test-rhs-solver PRIVATE WasmAnalysisLib)
+
 # Soundness check on microbenchmarks
 add_executable(test-soundness
     tests/test_soundness.cpp
@@ -116,6 +123,7 @@ add_test(NAME test-report COMMAND test-report)
 add_test(NAME test-icfg COMMAND test-icfg "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures")
 add_test(NAME test-typedomain COMMAND test-typedomain)
 add_test(NAME test-flowfunctions COMMAND test-flowfunctions "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures")
+add_test(NAME test-rhs-solver COMMAND test-rhs-solver "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures")
 add_test(NAME test-soundness COMMAND test-soundness "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures")
 
 
