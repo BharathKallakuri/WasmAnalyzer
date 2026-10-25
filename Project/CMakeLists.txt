@@ -25,6 +25,9 @@ add_library(WasmAnalysisLib STATIC
     src/SigAnalysis.cpp
     src/Devirtualize.cpp
     src/Report.cpp
+    src/ICFG.cpp
+    src/TypeDomain.cpp
+    src/FlowFunctions.cpp
 )
 target_link_libraries(WasmAnalysisLib PUBLIC LLVM)
 target_include_directories(WasmAnalysisLib PUBLIC include/)
@@ -77,6 +80,24 @@ add_executable(test-report
 )
 target_link_libraries(test-report PRIVATE WasmAnalysisLib)
 
+# Unit test: ICFG graph construction
+add_executable(test-icfg
+    tests/test_icfg.cpp
+)
+target_link_libraries(test-icfg PRIVATE WasmAnalysisLib)
+
+# Unit test: Type & Index Domain definition
+add_executable(test-typedomain
+    tests/test_typedomain.cpp
+)
+target_link_libraries(test-typedomain PRIVATE WasmAnalysisLib)
+
+# Unit test: FlowFunctions & Transfer Logic
+add_executable(test-flowfunctions
+    tests/test_flowfunctions.cpp
+)
+target_link_libraries(test-flowfunctions PRIVATE WasmAnalysisLib)
+
 # Soundness check on microbenchmarks
 add_executable(test-soundness
     tests/test_soundness.cpp
@@ -92,6 +113,9 @@ add_test(NAME test-callgraph COMMAND test-callgraph)
 add_test(NAME test-siganalysis COMMAND test-siganalysis)
 add_test(NAME test-devirtualize COMMAND test-devirtualize)
 add_test(NAME test-report COMMAND test-report)
+add_test(NAME test-icfg COMMAND test-icfg "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures")
+add_test(NAME test-typedomain COMMAND test-typedomain)
+add_test(NAME test-flowfunctions COMMAND test-flowfunctions "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures")
 add_test(NAME test-soundness COMMAND test-soundness "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures")
 
 
