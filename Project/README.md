@@ -1,6 +1,5 @@
 # WebAssembly Static Analysis
 
-
 ---
 
 ## Progress So Far
@@ -13,13 +12,42 @@
 - **Devirtualization**: Converts indirect calls with only one possible target into regular direct calls, while cleaning up unused table-lookup code.
 - **Verification**: Verified on test programs that no valid targets are missed and all generated IR is valid.
 
-### Stage 2: RHS Interprocedural Pruning (In Progress)
-- **Task 10 (ICFG Construction - Completed)**: Implemented fine-grained instruction-level Interprocedural Control Flow Graph (`ICFG.h` / `ICFG.cpp`) connecting intraprocedural CFG flow and interprocedural call-to-start / return transitions querying the live `CallGraph`. Fully verified with unit test suite `test-icfg`.
-- **Task 11 (Type & Index Domain Definition - Completed)**: Implemented finite distributive domain $D = D_{\text{Index}} \cup D_{\text{TypeKind}}$ (`TypeDomain.h` / `TypeDomain.cpp`) supporting tautological zero fact $\mathbf{0}$, reaching slot extraction, type compatibility checking, and hashing for both `std::unordered_set` and `llvm::DenseSet`. Fully verified with unit test suite `test-typedomain`.
-- **Task 12 (Flow Functions & Transfer Logic - Completed)**: Implemented distributive flow functions (`FlowFunctions.h` / `FlowFunctions.cpp`) supporting intraprocedural linear arithmetic, pointer/int casts, PHI node routing, interprocedural argument binding, return flow, call-to-return bypass, and constant-memory folding from global data sections (`@__notdec_mem0_0x400`). Fully verified with unit test suite `test-flowfunctions` (11/11 CTest passing).
+### Stage 2: RHS Interprocedural Pruning (Completed)
+- **ICFG Construction**: Builds an instruction-level Interprocedural Control Flow Graph connecting intraprocedural CFG flow and interprocedural call-to-start, return-to-caller, and call-to-return bypass edges.
+- **Type & Index Domain**: Defines a finite distributive lattice domain ($D = D_{\text{Index}} \cup D_{\text{TypeKind}}$) tracking table slot indices and structural types (scalars vs stack/global/heap pointers).
+- **Transfer Functions & Memory Model**: Models intraprocedural arithmetic, pointer casts, phi node routing, argument/return bindings, and reads constant data segments from lifted globals (`@__notdec_mem0_0x400`).
+- **RHS Tabulation Solver**: Implements the Reps-Horwitz-Sagiv (POPL 1995) IFDS algorithm over realizable paths, computing reachability using path edges and reusable summary edges in polynomial time.
+- **Candidate Pruning & Devirtualization**: Prunes incompatible multi-target candidate edges from the call graph based on reaching table slots and argument types. Automatically devirtualizes newly monomorphic sites into direct calls with dead code elimination.
+- **Evaluation & Reporting**: Evaluates call graph shrinkage across 4 baselines (All-of-Table, Signature-Filtered, Stage 1 Devirtualized, Stage 2 RHS-Pruned) with formatted text and JSON outputs via the `--rhs` CLI flag.
+- **Verification**: Verified on test programs that no valid targets are missed (zero false dismissals across all microbenchmarks), all 13 CTest unit test suites pass, and all generated IR passes `opt-14 -verify`.
+
+---
+
+## Building and Testing
+
+```bash
+# Build the analysis tool and test suites
+cmake -B build -G Ninja
+ninja -C build
+
+# Run all 13 CTest unit test suites
+ctest --test-dir build --output-on-failure
+
+# Run the full end-to-end regression and soundness suite across all fixtures
+./tests/run_tests.sh
+```
+
+### Running the Driver
+
+```bash
+# Run Stage 1 (Signature Filtering & Devirtualization)
+./build/icall-resolve tests/fixtures/icall_multi_same_sig_tr3.ll
+
+# Run Stage 2 (RHS Interprocedural Pruning across all 4 baselines)
+./build/icall-resolve tests/fixtures/icall_multi_same_sig_tr3.ll --rhs --report-json=report.json -o devirtualized.ll
+```
 
 ---
 
 ## Next Steps
-- **Stage 2 Next Task**: Task 13 - Core RHS / IFDS Worklist Solver (`RHSSolver.h` / `RHSSolver.cpp`).
-- **Stage 3**: Run LLVM taint analysis using the refined call graph.
+- **Stage 3**: Run LLVM taint analysis using the refined call graph to trace sensitive data flows across devirtualized and pruned interprocedural paths.
