@@ -24,8 +24,8 @@ ctest --test-dir "${BUILD_DIR}" --output-on-failure
 echo "[3/4] Running microbenchmark soundness check..."
 "${BUILD_DIR}/test-soundness" "${PROJECT_DIR}/tests/fixtures"
 
-# Step 4: Run driver on all fixtures and verify devirtualized IR
-echo "[4/4] Running icall-resolve driver on all fixtures..."
+# Step 4: Run driver on all fixtures and verify devirtualized IR (Stages 1 & 2)
+echo "[4/4] Running icall-resolve driver on all fixtures (Stages 1 & 2)..."
 TMP_DIR=$(mktemp -d)
 trap 'rm -rf "${TMP_DIR}"' EXIT
 
@@ -33,14 +33,25 @@ for FIXTURE in "${PROJECT_DIR}"/tests/fixtures/*.ll; do
     FNAME=$(basename "${FIXTURE}")
     echo "  Testing fixture: ${FNAME}..."
     
+    # Stage 1: Signature-filtered devirtualization
     "${BUILD_DIR}/icall-resolve" "${FIXTURE}" \
-        --dot "${TMP_DIR}/${FNAME}.dot" \
-        --json "${TMP_DIR}/${FNAME}.json" \
-        --report-json "${TMP_DIR}/${FNAME}.report.json" \
-        -o "${TMP_DIR}/${FNAME}.devirt.ll" > /dev/null
+        --dot "${TMP_DIR}/${FNAME}.s1.dot" \
+        --json "${TMP_DIR}/${FNAME}.s1.json" \
+        --report-json "${TMP_DIR}/${FNAME}.s1.report.json" \
+        -o "${TMP_DIR}/${FNAME}.s1.devirt.ll" > /dev/null
 
-    # Verify transformed IR
-    opt-14 -verify "${TMP_DIR}/${FNAME}.devirt.ll" -o /dev/null
+    # Verify Stage 1 transformed IR
+    opt-14 -verify "${TMP_DIR}/${FNAME}.s1.devirt.ll" -o /dev/null
+
+    # Stage 2: Reps-Horwitz-Sagiv (RHS) Interprocedural Pruning
+    "${BUILD_DIR}/icall-resolve" "${FIXTURE}" --rhs \
+        --dot "${TMP_DIR}/${FNAME}.s2.dot" \
+        --json "${TMP_DIR}/${FNAME}.s2.json" \
+        --report-json "${TMP_DIR}/${FNAME}.s2.report.json" \
+        -o "${TMP_DIR}/${FNAME}.s2.devirt.ll" > /dev/null
+
+    # Verify Stage 2 transformed IR
+    opt-14 -verify "${TMP_DIR}/${FNAME}.s2.devirt.ll" -o /dev/null
 done
 
 echo ""

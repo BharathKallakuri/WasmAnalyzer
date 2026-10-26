@@ -1,6 +1,7 @@
 #include "CallGraph.h"
 #include "CallSiteFinder.h"
 #include "Devirtualize.h"
+#include "RHSPruner.h"
 #include "Report.h"
 #include "SigAnalysis.h"
 #include "TableInfo.h"
@@ -45,6 +46,10 @@ static cl::opt<std::string> ReportJsonFilename(
 static cl::opt<bool> PrintReport(
     "report", cl::desc("Print comparative 3-baseline report table"),
     cl::init(true), cl::cat(ICallResolveCat));
+
+static cl::opt<bool> EnableRHS(
+    "rhs", cl::desc("Enable Stage 2 Reps-Horwitz-Sagiv (RHS) interprocedural pruning pass"),
+    cl::init(false), cl::cat(ICallResolveCat));
 
 static cl::opt<bool> NoDevirt(
     "no-devirt", cl::desc("Disable LLVM IR devirtualization transform"),
@@ -212,8 +217,23 @@ int main(int argc, char **argv) {
     outs() << "\n";
     B3.dumpSummary(outs());
 
-    // Generate Comparative 3-Baseline Report
-    ComparisonReport Rep = ReportGenerator::generate(M->getModuleIdentifier(), B1, B2, B3, DevirtStats);
+    // Stage 2: RHS Interprocedural Pruning (Baseline 4)
+    CallGraph B4 = B3;
+    RHSPrunerStats RHSStats;
+    if (EnableRHS) {
+        outs() << "\n=== Stage 2: Reps-Horwitz-Sagiv (RHS) Interprocedural Pruning ===\n";
+        RHSStats = RHSPruner::run(*M, B4, Table, /*Devirtualize=*/!NoDevirt);
+        outs() << "\n";
+        RHSStats.dump(outs());
+        outs() << "\n";
+        B4.dumpSummary(outs());
+    }
+
+    // Generate Comparative Report
+    ComparisonReport Rep = EnableRHS ?
+        ReportGenerator::generate(M->getModuleIdentifier(), B1, B2, B3, DevirtStats, B4, RHSStats) :
+        ReportGenerator::generate(M->getModuleIdentifier(), B1, B2, B3, DevirtStats);
+
     if (PrintReport) {
         outs() << "\n";
         Rep.dumpText(outs());
@@ -221,14 +241,16 @@ int main(int argc, char **argv) {
 
     if (!ReportJsonFilename.empty()) {
         if (Rep.writeJSON(ReportJsonFilename)) {
-            outs() << "Wrote 3-Baseline comparison report JSON to: " << ReportJsonFilename << "\n";
+            outs() << "Wrote comparison report JSON to: " << ReportJsonFilename << "\n";
         } else {
             errs() << "Error: failed to write report JSON to " << ReportJsonFilename << "\n";
         }
     }
 
+    const CallGraph &FinalCG = EnableRHS ? B4 : B3;
+
     if (!DotFilename.empty()) {
-        if (B3.writeDOT(DotFilename)) {
+        if (FinalCG.writeDOT(DotFilename)) {
             outs() << "Wrote CallGraph DOT to: " << DotFilename << "\n";
         } else {
             errs() << "Error: failed to write DOT to " << DotFilename << "\n";
@@ -236,7 +258,7 @@ int main(int argc, char **argv) {
     }
 
     if (!JsonFilename.empty()) {
-        if (B3.writeJSON(JsonFilename, M->getModuleIdentifier())) {
+        if (FinalCG.writeJSON(JsonFilename, M->getModuleIdentifier())) {
             outs() << "Wrote CallGraph JSON to: " << JsonFilename << "\n";
         } else {
             errs() << "Error: failed to write JSON to " << JsonFilename << "\n";

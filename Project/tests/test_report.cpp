@@ -204,8 +204,49 @@ int main() {
     ASSERT_TRUE(jsonOS.str().find("\"baseline_3_devirtualized\"") != std::string::npos, "JSON has B3");
     ASSERT_TRUE(jsonOS.str().find("\"overall_edge_reduction\": 7") != std::string::npos, "JSON has overall_edge_reduction");
 
-    std::cout << "\nReport dump preview:\n";
+    std::cout << "\nReport dump preview (3-Baseline):\n";
     Report.dumpText(outs());
+
+    // --- Subtest: 4-Baseline Report with RHS Pruning (Stage 2) ---
+    CallGraph B4 = B3;
+    RHSPrunerStats RStats;
+    RStats.indirectSitesAnalyzed = 1;
+    RStats.candidateEdgesPruned = 1;
+    RStats.sitesPruned = 1;
+    RStats.newlyMonomorphicSites = 1;
+    RStats.sitesDevirtualized = 1;
+    RStats.castsInserted = 0;
+
+    // In B4, remove F2 candidate from CallMultiSig and devirtualize to F1
+    B4.removeCandidate(CallMultiSig, F2);
+    B4.markDevirtualized(CallMultiSig, F1);
+
+    ComparisonReport Rep4 = ReportGenerator::generate("test_report_module", B1, B2, B3, DStats, B4, RStats);
+    ASSERT_TRUE(Rep4.hasBaseline4, "Report has Baseline 4 enabled");
+    ASSERT_EQ(Rep4.b4Metrics.totalIndirectSites, 0, "B4 has 0 indirect sites");
+    ASSERT_EQ(Rep4.b4Metrics.totalIndirectEdges, 0, "B4 has 0 indirect edges");
+    ASSERT_EQ(Rep4.b4Metrics.directCallSites, 4, "B4 has 4 direct sites");
+    ASSERT_EQ(Rep4.rhsVsDevirtEdgeReduction(), 2, "B3 -> B4 edge reduction == 2");
+    ASSERT_EQ(Rep4.rhsVsDevirtPct(), 100.0, "B3 -> B4 reduction pct == 100%");
+    ASSERT_EQ(Rep4.overallEdgeReduction(), 9, "Overall B1 -> B4 reduction == 9 edges");
+    ASSERT_EQ(Rep4.overallPct(), 100.0, "Overall reduction pct == 100%");
+
+    std::string text4;
+    raw_string_ostream textOS4(text4);
+    Rep4.dumpText(textOS4);
+    ASSERT_TRUE(textOS4.str().find("Baseline 4") != std::string::npos, "Found Baseline 4 in text report");
+    ASSERT_TRUE(textOS4.str().find("(RHS-Pruned)") != std::string::npos, "Found (RHS-Pruned) in text report");
+    ASSERT_TRUE(textOS4.str().find("RHS Pruning vs Stage 1 Devirt") != std::string::npos, "Found RHS shrinkage line");
+
+    std::string json4;
+    raw_string_ostream jsonOS4(json4);
+    Rep4.dumpJSON(jsonOS4);
+    ASSERT_TRUE(jsonOS4.str().find("\"baseline_4_rhs_pruned\"") != std::string::npos, "Found B4 in JSON");
+    ASSERT_TRUE(jsonOS4.str().find("\"rhs_pruning\"") != std::string::npos, "Found rhs_pruning in JSON");
+    ASSERT_TRUE(jsonOS4.str().find("\"rhs_vs_devirt_edge_reduction\": 2") != std::string::npos, "Found rhs reduction in JSON");
+
+    std::cout << "\nReport dump preview (4-Baseline with Stage 2 RHS):\n";
+    Rep4.dumpText(outs());
 
     std::cout << "\nAll ReportGenerator unit tests passed successfully!\n";
     return 0;
