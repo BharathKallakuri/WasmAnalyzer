@@ -1,0 +1,10 @@
+digraph "Call graph: ./../../data/microbenchmarks-raw-data/indirect-call-index-expr-const/tool-evaluation-data/WAVM/wavm.bc" {
+	label="Call graph: ./../../data/microbenchmarks-raw-data/indirect-call-index-expr-const/tool-evaluation-data/WAVM/wavm.bc";
+
+	Node0x13b9740 [shape=record,label="{__gxx_personality_v0}"];
+	Node0x13b9820 [shape=record,label="{functionDef0}"];
+	Node0x13b9820 -> Node0x13c0eb0;
+	Node0x13c0f30 [shape=record,label="{functionDef1}"];
+	Node0x13c0fb0 [shape=record,label="{functionDef2}"];
+	Node0x13c0eb0 [shape=record,label="{callIndirectFail}"];
+}

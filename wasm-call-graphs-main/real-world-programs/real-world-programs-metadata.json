@@ -1,0 +1,292 @@
+{
+	"library_data": [
+		{
+			"library_name": "sql.js",
+			"pretty_name": "sql.js",
+			"metadata": {
+				"github-link": "https://github.com/sql-js/sql.js",
+				"version": "1.6.2", 
+				"wasm_version": 1,
+				"wasm_extensions": null,
+				"custom_sections": null,
+				"source_language": "C", 
+				"compiler": "emscripten", 
+				"compiler_version": "2.0.15"
+			},
+			"tests":[
+				{
+					"test_name": "load-db",
+					"id": 0,
+					"description": ""	
+				},
+				{
+					"test_name": "load-saved-db",
+					"id": 1,
+					"description": ""	
+				}
+			]
+		},
+		{
+			"library_name": "opencv-wasm",
+			"pretty_name": "opencv",
+			"metadata": {
+				"github-link": "https://github.com/echamudi/opencv-wasm",
+				"version": "4.3.0-10", 
+				"wasm_version": 1,
+				"wasm_extensions": null,
+				"custom_sections": null,
+				"source_language": "C++",
+				"compiler": "emscripten", 
+				"compiler_version": null
+			},
+			"tests":[
+				{
+					"test_name": "sample",
+					"id": 0,
+					"description": ""	
+				},
+				{
+					"test_name": "canvas",
+					"id": 1,
+					"description": ""	
+				},
+				{
+					"test_name": "dilation",
+					"id": 2,
+					"description": ""	
+				},
+				{
+					"test_name": "template-matching",
+					"id": 3,
+					"description": ""	
+				}
+			]
+		},
+		{
+			"library_name": "wasm-rsa",
+			"pretty_name": "rsa",
+			"metadata": {
+				"github-link": "https://github.com/Harzu/wasm-rsa",
+				"version": "0.4.0", 
+				"wasm_version": 1,
+				"wasm_extensions": null,
+				"custom_sections": ["producers"],
+				"source_language": "Rust",
+				"compiler": "wasm-pack", 
+				"compiler_version": null
+			},
+			"tests":[
+				{
+					"test_name": "sample",
+					"id": 0,
+					"description": ""	
+				}
+			]
+		},
+		{
+			"library_name": "blake3",
+			"pretty_name": "blake",
+			"metadata": {
+				"github-link": "https://github.com/connor4312/blake3",
+				"version": "2.1.5", 
+				"wasm_version": 1,
+				"wasm_extensions": null,
+				"custom_sections": ["producers"],
+				"source_language": "Rust",
+				"compiler": "wasm-pack", 
+				"compiler_version": null
+			},
+			"tests":[
+				{
+					"test_name": "sample",
+					"id": 0,
+					"description": ""	
+				},
+				{
+					"test_name": "concrete",
+					"id": 1,
+					"description": ""	
+				}
+			]
+		},
+		{
+			"library_name": "magic",
+			"pretty_name": "magic",
+			"metadata": {
+				"github-link": "https://github.com/npcz/magic",
+				"version": "1.3.12", 
+				"wasm_version": 1,
+				"wasm_extensions": null,
+				"custom_sections": null,
+				"source_language": "C++",
+				"compiler": "emscripten", 
+				"compiler_version": null
+			},
+			"tests":[
+				{
+					"test_name": "sample",
+					"id": 0,
+					"description": ""	
+				},
+				{
+					"test_name": "test",
+					"id": 1,
+					"description": ""	
+				}
+			]
+		},
+		{
+			"library_name": "hpcc-lib-graphviz",
+			"pretty_name": "graphviz",
+			"metadata": {
+				"github-link": "https://github.com/fabiospampinato/graphviz-wasm",
+				"version": "1.13.0", 
+				"wasm_version": 1,
+				"wasm_extensions": null,
+				"custom_sections": null,
+				"source_language": "C++",
+				"compiler": "emscripten", 
+				"compiler_version": "3.1.15"
+			},
+			"tests":[
+				{
+					"test_name": "sample",
+					"id": 0,
+					"description": ""	
+				},
+				{
+					"test_name": "test",
+					"id": 1,
+					"description": ""	
+				}
+			]
+		}, 
+		{
+			"library_name": "source-map",
+			"pretty_name": "source-map",
+			"metadata": {
+				"github-link": "https://github.com/mozilla/source-map",
+				"version": "", 
+				"wasm_version": 1,
+				"wasm_extensions": null,
+				"custom_sections": null,
+				"source_language": "",
+				"compiler": "", 
+				"compiler_version": ""
+			},
+			"tests":[
+				{
+					"test_name": "example-SourceMapConsumer",
+					"id": 0,
+					"description": ""	
+				},
+				{
+					"test_name": "example-SourceMapGenerator",
+					"id": 1,
+					"description": ""	
+				}, 
+				{
+					"test_name": "example-SourceNode",
+					"id": 2,
+					"description": ""	
+				}
+			]
+		}, 
+		{
+			"library_name": "shiki",
+			"pretty_name": "shiki",
+			"metadata": {
+				"github-link": "https://github.com/shikijs/shiki",
+				"version": "", 
+				"wasm_version": 1,
+				"wasm_extensions": null,
+				"custom_sections": null,
+				"source_language": "",
+				"compiler": "", 
+				"compiler_version": ""
+			},
+			"tests":[
+				{
+					"test_name": "example-js",
+					"id": 0,
+					"description": ""	
+				},
+				{
+					"test_name": "example-cpp",
+					"id": 1,
+					"description": ""	
+				},
+				{
+					"test_name": "example-bash",
+					"id": 1,
+					"description": ""	
+				}			
+			]
+		},
+		{
+			"library_name": "fonteditor-core",
+			"pretty_name": "fonteditor",
+			"metadata": {
+				"github-link": "https://github.com/kekee000/fonteditor-core",
+				"version": "", 
+				"wasm_version": 1,
+				"wasm_extensions": null,
+				"custom_sections": null,
+				"source_language": "",
+				"compiler": "", 
+				"compiler_version": ""
+			},
+			"tests":[
+				{
+					"test_name": "example-read",
+					"id": 0,
+					"description": ""	
+				},
+				{
+					"test_name": "example-write",
+					"id": 1,
+					"description": ""	
+				},
+				{
+					"test_name": "example-ops",
+					"id": 2,
+					"description": ""	
+				}			
+			
+			]
+		},
+		{
+			"library_name": "opusscript",
+			"pretty_name": "opusscript",
+			"metadata": {
+				"github-link": "https://github.com/abalabahaha/opusscript",
+				"version": "", 
+				"wasm_version": 1,
+				"wasm_extensions": null,
+				"custom_sections": null,
+				"source_language": "",
+				"compiler": "", 
+				"compiler_version": ""
+			},
+			"tests":[
+				{
+					"test_name": "audio",
+					"id": 0,
+					"description": ""	
+				},
+				{
+					"test_name": "voip",
+					"id": 1,
+					"description": ""	
+				},
+				{
+					"test_name": "lowdelay",
+					"id": 2,
+					"description": ""	
+				}			
+			
+			]
+		}  
+		
+	]
+}
