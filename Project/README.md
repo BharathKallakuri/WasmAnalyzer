@@ -20,6 +20,14 @@
 - **Candidate Pruning & Devirtualization**: Prunes incompatible multi-target candidate edges from the call graph based on reaching table slots and argument types. Automatically devirtualizes newly monomorphic sites into direct calls with dead code elimination.
 - **Evaluation & Reporting**: Evaluates call graph shrinkage across 4 baselines (All-of-Table, Signature-Filtered, Stage 1 Devirtualized, Stage 2 RHS-Pruned) with formatted text and JSON outputs via the `--rhs` CLI flag.
 - **Verification**: Verified on test programs that no valid targets are missed (zero false dismissals across all microbenchmarks), all 13 CTest unit test suites pass, and all generated IR passes `opt-14 -verify`.
+- **Documentation**: See [`docs/stage2_handover.md`](docs/stage2_handover.md) for the complete architectural specification and session handover reference.
+
+---
+
+## Documentation
+
+- [`docs/recon_findings.md`](docs/recon_findings.md): Initial reconnaissance findings on NotDec's lifted WebAssembly IR patterns.
+- [`docs/stage2_handover.md`](docs/stage2_handover.md): Detailed architectural specification, RHS formulation, and session handover reference for Stage 2.
 
 ---
 
