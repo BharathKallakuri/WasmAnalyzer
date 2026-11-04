@@ -10,22 +10,22 @@ echo "    WebAssembly Indirect Call Analysis Test Suite"
 echo "============================================================"
 
 # Step 1: Build the project
-echo "[1/4] Building with Ninja..."
+echo "[1/5] Building with Ninja..."
 if [ ! -f "${BUILD_DIR}/build.ninja" ]; then
     cmake -B "${BUILD_DIR}" -G Ninja -DCMAKE_CXX_COMPILER=clang++-14 -DCMAKE_C_COMPILER=clang-14
 fi
 ninja -C "${BUILD_DIR}"
 
 # Step 2: Run CTest unit test suites
-echo "[2/4] Running CTest unit test suites..."
+echo "[2/5] Running CTest unit test suites..."
 ctest --test-dir "${BUILD_DIR}" --output-on-failure
 
 # Step 3: Run standalone soundness test
-echo "[3/4] Running microbenchmark soundness check..."
+echo "[3/5] Running microbenchmark soundness check..."
 "${BUILD_DIR}/test-soundness" "${PROJECT_DIR}/tests/fixtures"
 
 # Step 4: Run driver on all fixtures and verify devirtualized IR (Stages 1 & 2)
-echo "[4/4] Running icall-resolve driver on all fixtures (Stages 1 & 2)..."
+echo "[4/5] Running icall-resolve driver on all fixtures (Stages 1 & 2)..."
 TMP_DIR=$(mktemp -d)
 trap 'rm -rf "${TMP_DIR}"' EXIT
 
@@ -53,6 +53,16 @@ for FIXTURE in "${PROJECT_DIR}"/tests/fixtures/*.ll; do
     # Verify Stage 2 transformed IR
     opt-14 -verify "${TMP_DIR}/${FNAME}.s2.devirt.ll" -o /dev/null
 done
+
+# Step 5: Run Tough Call (ISSTA 2023) benchmark evaluation
+echo ""
+echo "[5/5] Running Tough Call (ISSTA 2023) benchmark evaluation..."
+python3 "${PROJECT_DIR}/tests/eval_toughcall.py" \
+    --bin="${BUILD_DIR}/icall-resolve" \
+    --fixtures="${PROJECT_DIR}/tests/fixtures/toughcall" \
+    --markdown="${PROJECT_DIR}/docs/toughcall_benchmarking.md" \
+    --json="${BUILD_DIR}/toughcall_results.json"
+
 
 echo ""
 echo "============================================================"

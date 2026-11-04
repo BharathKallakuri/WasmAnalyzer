@@ -134,6 +134,17 @@ add_test(NAME test-rhs-solver COMMAND test-rhs-solver "${CMAKE_CURRENT_SOURCE_DI
 add_test(NAME test-rhs-pruner COMMAND test-rhs-pruner "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures")
 add_test(NAME test-soundness COMMAND test-soundness "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures")
 
+# Benchmark evaluation: That's a Tough Call (ISSTA 2023)
+find_package(Python3 COMPONENTS Interpreter QUIET)
+if(Python3_FOUND)
+    add_test(NAME test-toughcall COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/eval_toughcall.py
+        --bin=${CMAKE_CURRENT_BINARY_DIR}/icall-resolve
+        --fixtures=${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/toughcall
+    )
+endif()
+
+
 
 
 

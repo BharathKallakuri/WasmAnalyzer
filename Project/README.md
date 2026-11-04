@@ -28,6 +28,7 @@
 
 - [`docs/recon_findings.md`](docs/recon_findings.md): Initial reconnaissance findings on NotDec's lifted WebAssembly IR patterns.
 - [`docs/stage2_handover.md`](docs/stage2_handover.md): Detailed architectural specification, RHS formulation, and session handover reference for Stage 2.
+- [`docs/toughcall_benchmarking.md`](docs/toughcall_benchmarking.md): Empirical benchmark evaluation against the ISSTA 2023 "That's a Tough Call" benchmark suite.
 
 ---
 
@@ -38,11 +39,14 @@
 cmake -B build -G Ninja
 ninja -C build
 
-# Run all 13 CTest unit test suites
+# Run all 14 CTest unit test suites (including Tough Call benchmark evaluation)
 ctest --test-dir build --output-on-failure
 
 # Run the full end-to-end regression and soundness suite across all fixtures
 ./tests/run_tests.sh
+
+# Run the standalone Tough Call benchmark evaluator
+python3 tests/eval_toughcall.py
 ```
 
 ### Running the Driver
