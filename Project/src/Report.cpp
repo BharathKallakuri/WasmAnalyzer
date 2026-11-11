@@ -129,6 +129,22 @@ void ComparisonReport::dumpText(llvm::raw_ostream &OS) const {
         OS << "  Stage 2 Sites Devirtualized:        " << rhsStats.sitesDevirtualized << "\n";
         OS << "  Stage 2 Casts Inserted:             " << rhsStats.castsInserted << "\n";
     }
+    if (hasTaint) {
+        if (hasBaseline4) {
+            OS << "--------------------------------------------------------------------------------------------------\n";
+        } else {
+            OS << "--------------------------------------------------------------------------------\n";
+        }
+        OS << "Stage 3 Interprocedural Taint Analysis:\n";
+        OS << "  Total Vulnerabilities: " << taintTotalFindings << "\n";
+        OS << "    CWE-134 (Uncontrolled Format String): " << taintCWE134 << "\n";
+        OS << "    CWE-369 (Divide by Zero):             " << taintCWE369 << "\n";
+        OS << "    CWE-121 (Stack Buffer Overflow):      " << taintCWE121 << "\n";
+        if (taintNaiveTotalFindings > 0) {
+            OS << "  Naive Baseline 2 Findings:            " << taintNaiveTotalFindings << "\n";
+            OS << "  False Positives Pruned by RHS:        " << taintNaiveFalsePositives << "\n";
+        }
+    }
     if (hasBaseline4) {
         OS << "==================================================================================================\n";
     } else {
@@ -205,6 +221,17 @@ void ComparisonReport::dumpJSON(llvm::raw_ostream &OS) const {
         OS << "    \"newly_monomorphic_sites\": " << rhsStats.newlyMonomorphicSites << ",\n";
         OS << "    \"sites_devirtualized\": " << rhsStats.sitesDevirtualized << ",\n";
         OS << "    \"casts_inserted\": " << rhsStats.castsInserted << "\n";
+        OS << "  }";
+    }
+    if (hasTaint) {
+        OS << ",\n";
+        OS << "  \"taint_analysis\": {\n";
+        OS << "    \"total_findings\": " << taintTotalFindings << ",\n";
+        OS << "    \"cwe134\": " << taintCWE134 << ",\n";
+        OS << "    \"cwe369\": " << taintCWE369 << ",\n";
+        OS << "    \"cwe121\": " << taintCWE121 << ",\n";
+        OS << "    \"naive_findings\": " << taintNaiveTotalFindings << ",\n";
+        OS << "    \"false_positives_pruned\": " << taintNaiveFalsePositives << "\n";
         OS << "  }\n";
     } else {
         OS << "\n";

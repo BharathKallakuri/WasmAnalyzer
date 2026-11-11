@@ -22,13 +22,30 @@
 - **Verification**: Verified on test programs that no valid targets are missed (zero false dismissals across all microbenchmarks), all 13 CTest unit test suites pass, and all generated IR passes `opt-14 -verify`.
 - **Documentation**: See [`docs/stage2_handover.md`](docs/stage2_handover.md) for the complete architectural specification and session handover reference.
 
+### Stage 3: Interprocedural Taint Analysis & Juliet Benchmarking (Completed)
+- **Taint Domain**: Defined finite distributive lattice $D_{\text{Taint}}$ tracking tainted variables, source origins (`stdin`, `fgets`), source instructions, and lifted stack frame slot byte offsets.
+- **Distributive Transfer Functions**: Modeled intraprocedural arithmetic (`add`, `sub`, etc.), casts/bit manipulations, GEP/pointer offsets, string conversions (`atoi`), stack slot store/load aliases, and conditional sanitizer checks across basic blocks.
+- **RHS IFDS Tabulation Solver**: Implemented Reps-Horwitz-Sagiv tabulation over realizable paths on the instruction-level ICFG with reusable summary edges, computing reaching taint sets and full instruction path traces in polynomial time.
+- **Refined Call Graph Integration**: Interprocedural call-to-start transitions query the Stage 2 RHS-refined `CallGraph`, preventing taint from flowing into pruned spurious targets.
+- **Vulnerability Checker**: Detects three critical vulnerability classes:
+  - **CWE-134** (Uncontrolled Format String): Tainted format argument in `printf` without constant string literal sanitization.
+  - **CWE-369** (Divide by Zero): Tainted divisor in integer division without dominating non-zero branch condition.
+  - **CWE-121** (Stack-Based Array Out-of-Bounds): Tainted array index calculating memory offsets into stack allocations without dominating bounds check.
+- **Juliet Benchmark Evaluation**: Evaluated against 21 compiled and lifted WebAssembly testcases (63 distinct flow paths) from the NIST Juliet C/C++ Test Suite across 7 flow variants (01, 02, 12, 17, 41, 42, 44):
+  - **100% Detection Rate (Recall)**: 21 / 21 true vulnerabilities detected.
+  - **100% Specificity / Precision**: 42 / 42 safe `good()` variants cleared with 0 False Positives under the refined call graph.
+  - **Hero Benchmark (Flow Variant 44 - Function Pointers)**: Baseline 2 (Naive Call Graph) generates 3 False Positives due to indirect call over-approximation; Stage 2 RHS call graph refinement eliminates all 3 False Positives, improving precision from 50.0% to 100.0%.
+
 ---
 
 ## Documentation
 
 - [`docs/recon_findings.md`](docs/recon_findings.md): Initial reconnaissance findings on NotDec's lifted WebAssembly IR patterns.
 - [`docs/stage2_handover.md`](docs/stage2_handover.md): Detailed architectural specification, RHS formulation, and session handover reference for Stage 2.
+- [`docs/stage3_cwe_testing_plan.md`](docs/stage3_cwe_testing_plan.md): Stage 3 CWE testing and Juliet benchmarking specification.
+- [`docs/juliet_benchmarking.md`](docs/juliet_benchmarking.md): Comprehensive empirical benchmark report across 21 Juliet testcases and Hero experiment.
 - [`docs/toughcall_benchmarking.md`](docs/toughcall_benchmarking.md): Empirical benchmark evaluation against the ISSTA 2023 "That's a Tough Call" benchmark suite.
+- [`docs/toughcall_case_by_case.md`](docs/toughcall_case_by_case.md): Case-by-case technical analysis guide for all 24 Tough Call microbenchmarks.
 
 ---
 
@@ -39,7 +56,7 @@
 cmake -B build -G Ninja
 ninja -C build
 
-# Run all 14 CTest unit test suites (including Tough Call benchmark evaluation)
+# Run all 19 CTest unit test suites (including Tough Call and Juliet benchmark evaluations)
 ctest --test-dir build --output-on-failure
 
 # Run the full end-to-end regression and soundness suite across all fixtures
@@ -47,6 +64,9 @@ ctest --test-dir build --output-on-failure
 
 # Run the standalone Tough Call benchmark evaluator
 python3 tests/eval_toughcall.py
+
+# Run the standalone Juliet taint benchmark evaluator
+python3 tests/juliet_eval/eval_juliet.py --bin=build/icall-resolve --fixtures=tests/fixtures/juliet
 ```
 
 ### Running the Driver
@@ -57,9 +77,10 @@ python3 tests/eval_toughcall.py
 
 # Run Stage 2 (RHS Interprocedural Pruning across all 4 baselines)
 ./build/icall-resolve tests/fixtures/icall_multi_same_sig_tr3.ll --rhs --report-json=report.json -o devirtualized.ll
+
+# Run Stage 3 (Taint Analysis with Stage 2 RHS Refined Call Graph)
+./build/icall-resolve tests/fixtures/juliet/cwe134_44.ll --taint --taint-json=taint_report.json
+
+# Run Stage 3 Comparative Evaluation (Naive Call Graph vs Refined Call Graph)
+./build/icall-resolve tests/fixtures/juliet/cwe134_44.ll --taint --taint-naive
 ```
-
----
-
-## Next Steps
-- **Stage 3**: Run LLVM taint analysis using the refined call graph to trace sensitive data flows across devirtualized and pruned interprocedural paths.

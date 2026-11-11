@@ -248,6 +248,24 @@ int main() {
     std::cout << "\nReport dump preview (4-Baseline with Stage 2 RHS):\n";
     Rep4.dumpText(outs());
 
+    // --- Subtest: Stage 3 Taint Analysis Reporting ---
+    Rep4.setTaintResults(/*total=*/1, /*cwe134=*/1, /*cwe369=*/0, /*cwe121=*/0, /*naiveTotal=*/2);
+    ASSERT_TRUE(Rep4.hasTaint, "Report has Stage 3 Taint enabled");
+    ASSERT_EQ(Rep4.taintTotalFindings, 1, "Taint total findings == 1");
+    ASSERT_EQ(Rep4.taintNaiveFalsePositives, 1, "Naive false positives pruned == 1");
+
+    std::string taintText;
+    raw_string_ostream taintTextOS(taintText);
+    Rep4.dumpText(taintTextOS);
+    ASSERT_TRUE(taintTextOS.str().find("Stage 3 Interprocedural Taint Analysis") != std::string::npos, "Found Stage 3 in text report");
+    ASSERT_TRUE(taintTextOS.str().find("False Positives Pruned by RHS") != std::string::npos, "Found FP pruned in text report");
+
+    std::string taintJson;
+    raw_string_ostream taintJsonOS(taintJson);
+    Rep4.dumpJSON(taintJsonOS);
+    ASSERT_TRUE(taintJsonOS.str().find("\"taint_analysis\"") != std::string::npos, "Found taint_analysis in JSON");
+    ASSERT_TRUE(taintJsonOS.str().find("\"false_positives_pruned\": 1") != std::string::npos, "Found false_positives_pruned in JSON");
+
     std::cout << "\nAll ReportGenerator unit tests passed successfully!\n";
     return 0;
 }

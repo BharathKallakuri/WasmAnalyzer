@@ -100,6 +100,9 @@ private:
     void handleLoad(const llvm::LoadInst *LI,
                     const Fact &InFact,
                     std::vector<Fact> &Out) const;
+    void handleStore(const llvm::StoreInst *SI,
+                     const Fact &InFact,
+                     std::vector<Fact> &Out) const;
     void handlePhi(const llvm::Instruction *Curr,
                    const llvm::Instruction *Succ,
                    const Fact &InFact,

@@ -25,6 +25,25 @@ struct ComparisonReport {
     CallGraphMetrics b4Metrics; // Stage 2 Post-RHS Pruned
     RHSPrunerStats rhsStats;
 
+    // Stage 3 Taint Analysis Metrics
+    bool hasTaint = false;
+    unsigned taintTotalFindings = 0;
+    unsigned taintCWE134 = 0;
+    unsigned taintCWE369 = 0;
+    unsigned taintCWE121 = 0;
+    unsigned taintNaiveTotalFindings = 0;
+    unsigned taintNaiveFalsePositives = 0;
+
+    void setTaintResults(unsigned total, unsigned cwe134, unsigned cwe369, unsigned cwe121, unsigned naiveTotal = 0) {
+        hasTaint = true;
+        taintTotalFindings = total;
+        taintCWE134 = cwe134;
+        taintCWE369 = cwe369;
+        taintCWE121 = cwe121;
+        taintNaiveTotalFindings = naiveTotal;
+        taintNaiveFalsePositives = (naiveTotal > total) ? (naiveTotal - total) : 0;
+    }
+
     int sigVsTableEdgeReduction() const {
         return static_cast<int>(b1Metrics.totalIndirectEdges) -
                static_cast<int>(b2Metrics.totalIndirectEdges);

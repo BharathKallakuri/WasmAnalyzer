@@ -30,6 +30,10 @@ add_library(WasmAnalysisLib STATIC
     src/FlowFunctions.cpp
     src/RHSSolver.cpp
     src/RHSPruner.cpp
+    src/TaintDomain.cpp
+    src/TaintFlowFunctions.cpp
+    src/TaintSolver.cpp
+    src/TaintChecker.cpp
 )
 target_link_libraries(WasmAnalysisLib PUBLIC LLVM)
 target_include_directories(WasmAnalysisLib PUBLIC include/)
@@ -118,6 +122,30 @@ add_executable(test-soundness
 )
 target_link_libraries(test-soundness PRIVATE WasmAnalysisLib)
 
+# Unit test: Taint domain and specification
+add_executable(test-taintdomain
+    tests/test_taintdomain.cpp
+)
+target_link_libraries(test-taintdomain PRIVATE WasmAnalysisLib)
+
+# Unit test: Taint flow functions and stack model
+add_executable(test-taintflow
+    tests/test_taintflow.cpp
+)
+target_link_libraries(test-taintflow PRIVATE WasmAnalysisLib)
+
+# Unit test: IFDS Taint Worklist Solver
+add_executable(test-taintsolver
+    tests/test_taintsolver.cpp
+)
+target_link_libraries(test-taintsolver PRIVATE WasmAnalysisLib)
+
+# Unit test: Vulnerability Checker and Diagnostics
+add_executable(test-taintchecker
+    tests/test_taintchecker.cpp
+)
+target_link_libraries(test-taintchecker PRIVATE WasmAnalysisLib)
+
 # Enable CTest
 enable_testing()
 add_test(NAME test-wasmsig COMMAND test-wasmsig)
@@ -133,6 +161,10 @@ add_test(NAME test-flowfunctions COMMAND test-flowfunctions "${CMAKE_CURRENT_SOU
 add_test(NAME test-rhs-solver COMMAND test-rhs-solver "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures")
 add_test(NAME test-rhs-pruner COMMAND test-rhs-pruner "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures")
 add_test(NAME test-soundness COMMAND test-soundness "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures")
+add_test(NAME test-taintdomain COMMAND test-taintdomain)
+add_test(NAME test-taintflow COMMAND test-taintflow)
+add_test(NAME test-taintsolver COMMAND test-taintsolver)
+add_test(NAME test-taintchecker COMMAND test-taintchecker)
 
 # Benchmark evaluation: That's a Tough Call (ISSTA 2023)
 find_package(Python3 COMPONENTS Interpreter QUIET)
@@ -142,7 +174,13 @@ if(Python3_FOUND)
         --bin=${CMAKE_CURRENT_BINARY_DIR}/icall-resolve
         --fixtures=${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/toughcall
     )
+    add_test(NAME test-juliet COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/juliet_eval/eval_juliet.py
+        --bin=${CMAKE_CURRENT_BINARY_DIR}/icall-resolve
+        --fixtures=${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/juliet
+    )
 endif()
+
 
 
 

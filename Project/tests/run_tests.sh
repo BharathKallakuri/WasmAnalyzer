@@ -10,22 +10,22 @@ echo "    WebAssembly Indirect Call Analysis Test Suite"
 echo "============================================================"
 
 # Step 1: Build the project
-echo "[1/5] Building with Ninja..."
+echo "[1/6] Building with Ninja..."
 if [ ! -f "${BUILD_DIR}/build.ninja" ]; then
     cmake -B "${BUILD_DIR}" -G Ninja -DCMAKE_CXX_COMPILER=clang++-14 -DCMAKE_C_COMPILER=clang-14
 fi
 ninja -C "${BUILD_DIR}"
 
 # Step 2: Run CTest unit test suites
-echo "[2/5] Running CTest unit test suites..."
+echo "[2/6] Running CTest unit test suites..."
 ctest --test-dir "${BUILD_DIR}" --output-on-failure
 
 # Step 3: Run standalone soundness test
-echo "[3/5] Running microbenchmark soundness check..."
+echo "[3/6] Running microbenchmark soundness check..."
 "${BUILD_DIR}/test-soundness" "${PROJECT_DIR}/tests/fixtures"
 
 # Step 4: Run driver on all fixtures and verify devirtualized IR (Stages 1 & 2)
-echo "[4/5] Running icall-resolve driver on all fixtures (Stages 1 & 2)..."
+echo "[4/6] Running icall-resolve driver on all fixtures (Stages 1 & 2)..."
 TMP_DIR=$(mktemp -d)
 trap 'rm -rf "${TMP_DIR}"' EXIT
 
@@ -56,12 +56,22 @@ done
 
 # Step 5: Run Tough Call (ISSTA 2023) benchmark evaluation
 echo ""
-echo "[5/5] Running Tough Call (ISSTA 2023) benchmark evaluation..."
+echo "[5/6] Running Tough Call (ISSTA 2023) benchmark evaluation..."
 python3 "${PROJECT_DIR}/tests/eval_toughcall.py" \
     --bin="${BUILD_DIR}/icall-resolve" \
     --fixtures="${PROJECT_DIR}/tests/fixtures/toughcall" \
     --markdown="${PROJECT_DIR}/docs/toughcall_benchmarking.md" \
     --json="${BUILD_DIR}/toughcall_results.json"
+
+# Step 6: Run Juliet Benchmark Evaluation (Stage 3 Taint Analysis)
+echo ""
+echo "[6/6] Running NIST Juliet WebAssembly Taint Analysis benchmark evaluation..."
+python3 "${PROJECT_DIR}/tests/juliet_eval/eval_juliet.py" \
+    --bin="${BUILD_DIR}/icall-resolve" \
+    --fixtures="${PROJECT_DIR}/tests/fixtures/juliet" \
+    --markdown="${PROJECT_DIR}/docs/juliet_benchmarking.md" \
+    --json="${BUILD_DIR}/juliet_results.json"
+
 
 
 echo ""

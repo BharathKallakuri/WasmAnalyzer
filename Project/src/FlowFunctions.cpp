@@ -1,4 +1,5 @@
 #include "FlowFunctions.h"
+#include "TaintFlowFunctions.h"
 
 #include <llvm/IR/CFG.h>
 #include <llvm/IR/Constants.h>
@@ -300,6 +301,17 @@ void FlowFunctions::handleLoad(const llvm::LoadInst *LI,
     const llvm::Value *Ptr = LI->getPointerOperand();
     unsigned NumBytes = M.getDataLayout().getTypeStoreSize(LI->getType());
 
+    const llvm::Value *StackBase = nullptr;
+    int64_t StackOffset = 0;
+    if (TaintFlowFunctions::resolveStackOffset(Ptr, StackBase, StackOffset)) {
+        if (InFact.isStackSlotIndex()) {
+            if (InFact.getValue() == StackBase && InFact.getStackOffset() == StackOffset) {
+                Out.push_back(Fact::createIndex(LI, InFact.getIndex()));
+            }
+        }
+        return;
+    }
+
     if (InFact.isZero()) {
         if (const auto *CE = llvm::dyn_cast<llvm::ConstantExpr>(Ptr)) {
             if (CE->getOpcode() == llvm::Instruction::IntToPtr) {
@@ -322,6 +334,30 @@ void FlowFunctions::handleLoad(const llvm::LoadInst *LI,
                 Out.push_back(Fact::createIndex(LI, *Val));
             }
         }
+    }
+}
+
+void FlowFunctions::handleStore(const llvm::StoreInst *SI,
+                                const Fact &InFact,
+                                std::vector<Fact> &Out) const {
+    const llvm::Value *StackBase = nullptr;
+    int64_t StackOffset = 0;
+    if (!TaintFlowFunctions::resolveStackOffset(SI->getPointerOperand(), StackBase, StackOffset)) {
+        return;
+    }
+
+    if (InFact.isZero()) {
+        if (const auto *CI = llvm::dyn_cast<llvm::ConstantInt>(SI->getValueOperand())) {
+            int64_t Slot = CI->getSExtValue();
+            if (Mem.isDomainInt(Slot)) {
+                Out.push_back(Fact::createStackSlotIndex(StackBase, StackOffset, Slot));
+            }
+        }
+        return;
+    }
+
+    if (InFact.isIndex() && InFact.getValue() == SI->getValueOperand()) {
+        Out.push_back(Fact::createStackSlotIndex(StackBase, StackOffset, InFact.getIndex()));
     }
 }
 
@@ -382,14 +418,31 @@ std::vector<Fact> FlowFunctions::getIntraFlow(const llvm::Instruction *Curr,
             handleGEP(GEP, InFact, Out);
         } else if (const auto *LI = llvm::dyn_cast<llvm::LoadInst>(Curr)) {
             handleLoad(LI, InFact, Out);
+        } else if (const auto *SI = llvm::dyn_cast<llvm::StoreInst>(Curr)) {
+            handleStore(SI, InFact, Out);
         }
 
         handlePhi(Curr, Succ, InFact, Out);
         return Out;
     }
 
-    // Frame rule: InFact passes through
-    Out.push_back(InFact);
+    // Frame rule: InFact passes through unless overwritten
+    bool PassesThrough = true;
+    if (InFact.isStackSlotIndex()) {
+        if (const auto *SI = llvm::dyn_cast<llvm::StoreInst>(Curr)) {
+            const llvm::Value *Base = nullptr;
+            int64_t Offset = 0;
+            if (TaintFlowFunctions::resolveStackOffset(SI->getPointerOperand(), Base, Offset)) {
+                if (InFact.getValue() == Base && InFact.getStackOffset() == Offset) {
+                    PassesThrough = false; // Overwritten
+                }
+            }
+        }
+    }
+
+    if (PassesThrough) {
+        Out.push_back(InFact);
+    }
 
     if (const auto *BO = llvm::dyn_cast<llvm::BinaryOperator>(Curr)) {
         handleBinaryOp(BO, InFact, Out);
@@ -399,6 +452,8 @@ std::vector<Fact> FlowFunctions::getIntraFlow(const llvm::Instruction *Curr,
         handleGEP(GEP, InFact, Out);
     } else if (const auto *LI = llvm::dyn_cast<llvm::LoadInst>(Curr)) {
         handleLoad(LI, InFact, Out);
+    } else if (const auto *SI = llvm::dyn_cast<llvm::StoreInst>(Curr)) {
+        handleStore(SI, InFact, Out);
     }
 
     handlePhi(Curr, Succ, InFact, Out);
@@ -499,6 +554,11 @@ std::vector<Fact> FlowFunctions::getCallToReturnFlow(const llvm::Instruction *Ca
 
     if (InFact.isZero()) {
         Out.push_back(Fact::getZero()); // 0 -> 0
+        return Out;
+    }
+
+    if (InFact.isStackSlotIndex()) {
+        Out.push_back(InFact);
         return Out;
     }
 

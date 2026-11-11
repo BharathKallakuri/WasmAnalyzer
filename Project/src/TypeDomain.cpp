@@ -14,6 +14,8 @@ const char *toString(FactKind Kind) {
         return "Index";
     case FactKind::TypeKind:
         return "TypeKind";
+    case FactKind::StackSlotIndex:
+        return "StackSlotIndex";
     case FactKind::Sentinel:
         return "Sentinel";
     }
@@ -114,6 +116,10 @@ void Fact::print(llvm::raw_ostream &OS) const {
             OS << "null";
         }
         OS << " = " << wasm_analysis::toString(getTypeKind()) << ")";
+        return;
+    }
+    if (isStackSlotIndex()) {
+        OS << "Fact(StackSlotIndex, Offset=" << getStackOffset() << ", Slot=" << getIndex() << ")";
         return;
     }
     OS << "Fact(Sentinel)";

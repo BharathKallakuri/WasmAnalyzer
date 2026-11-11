@@ -1,10 +1,15 @@
 #include "CallGraph.h"
 #include "CallSiteFinder.h"
 #include "Devirtualize.h"
+#include "ICFG.h"
 #include "RHSPruner.h"
 #include "Report.h"
 #include "SigAnalysis.h"
 #include "TableInfo.h"
+#include "TaintChecker.h"
+#include "TaintDomain.h"
+#include "TaintFlowFunctions.h"
+#include "TaintSolver.h"
 #include "WasmSig.h"
 #include <llvm/IR/LLVMContext.h>
 #include <llvm/IR/Module.h>
@@ -58,6 +63,18 @@ static cl::opt<bool> NoDevirt(
 static cl::opt<bool> Verbose(
     "v", cl::desc("Enable verbose logging"),
     cl::init(false), cl::cat(ICallResolveCat));
+
+static cl::opt<bool> EnableTaint(
+    "taint", cl::desc("Enable Stage 3 Interprocedural Taint Analysis using CallGraph"),
+    cl::init(false), cl::cat(ICallResolveCat));
+
+static cl::opt<bool> TaintNaive(
+    "taint-naive", cl::desc("Run taint analysis over unpruned CallGraph (Baseline 2) for comparative benchmarking"),
+    cl::init(false), cl::cat(ICallResolveCat));
+
+static cl::opt<std::string> TaintJsonFilename(
+    "taint-json", cl::desc("Output security vulnerability findings to JSON file"),
+    cl::value_desc("filename"), cl::Optional, cl::cat(ICallResolveCat));
 
 int main(int argc, char **argv) {
     InitLLVM X(argc, argv);
@@ -234,6 +251,54 @@ int main(int argc, char **argv) {
         ReportGenerator::generate(M->getModuleIdentifier(), B1, B2, B3, DevirtStats, B4, RHSStats) :
         ReportGenerator::generate(M->getModuleIdentifier(), B1, B2, B3, DevirtStats);
 
+    const CallGraph &FinalCG = EnableRHS ? B4 : B3;
+
+    // Stage 3: Interprocedural Taint Analysis
+    if (EnableTaint || TaintNaive) {
+        outs() << "\n=== Stage 3: Interprocedural Taint Analysis ===\n";
+        const CallGraph &SelectedCG = TaintNaive ? B2 : FinalCG;
+        outs() << "Target Call Graph:  " << (TaintNaive ? "Baseline 2 (Signature-Filtered Naive)" :
+                                             (EnableRHS ? "Baseline 4 (Stage 2 RHS-Pruned Refined)" : "Baseline 3 (Devirtualized)")) << "\n";
+        ICFG G(*M, SelectedCG);
+        TaintFlowFunctions TFF(*M, G);
+        TaintSolver TS(*M, G, TFF);
+        TS.solve();
+
+        TaintChecker Checker(*M, TS, SelectedCG);
+        Checker.checkAll();
+        outs() << "\n";
+        Checker.dumpFindings(outs());
+
+        unsigned C134 = 0, C369 = 0, C121 = 0;
+        for (const auto &F : Checker.getFindings()) {
+            if (F.cweId == "CWE-134") C134++;
+            else if (F.cweId == "CWE-369") C369++;
+            else if (F.cweId == "CWE-121") C121++;
+        }
+
+        unsigned NaiveTotal = 0;
+        if (EnableTaint && EnableRHS) {
+            // Run on naive B2 to quantify False Positive reduction
+            ICFG NaiveG(*M, B2);
+            TaintFlowFunctions NaiveTFF(*M, NaiveG);
+            TaintSolver NaiveTS(*M, NaiveG, NaiveTFF);
+            NaiveTS.solve();
+            TaintChecker NaiveChecker(*M, NaiveTS, B2);
+            NaiveChecker.checkAll();
+            NaiveTotal = NaiveChecker.getNumFindings();
+        }
+
+        Rep.setTaintResults(Checker.getNumFindings(), C134, C369, C121, NaiveTotal);
+
+        if (!TaintJsonFilename.empty()) {
+            if (Checker.writeJSON(TaintJsonFilename)) {
+                outs() << "Wrote taint vulnerability JSON to: " << TaintJsonFilename << "\n";
+            } else {
+                errs() << "Error: failed to write taint JSON to " << TaintJsonFilename << "\n";
+            }
+        }
+    }
+
     if (PrintReport) {
         outs() << "\n";
         Rep.dumpText(outs());
@@ -246,8 +311,6 @@ int main(int argc, char **argv) {
             errs() << "Error: failed to write report JSON to " << ReportJsonFilename << "\n";
         }
     }
-
-    const CallGraph &FinalCG = EnableRHS ? B4 : B3;
 
     if (!DotFilename.empty()) {
         if (FinalCG.writeDOT(DotFilename)) {

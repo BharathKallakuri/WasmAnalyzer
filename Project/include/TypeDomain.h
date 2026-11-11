@@ -19,10 +19,11 @@ namespace wasm_analysis {
 
 /// Identifies the kind of dataflow fact in the unified domain D = D_Index ∪ D_TypeKind.
 enum class FactKind : uint8_t {
-    Zero,      /// Special tautological zero fact (Λ / 0) in the RHS/IFDS framework.
-    Index,     /// Layer 1: Reaching table-index domain (SSA Value evaluates to integer Slot).
-    TypeKind,  /// Layer 2: Structural parameter type domain (SSA Value has TypeKind).
-    Sentinel   /// Internal marker for DenseMap empty/tombstone keys.
+    Zero,            /// Special tautological zero fact (Λ / 0) in the RHS/IFDS framework.
+    Index,           /// Layer 1: Reaching table-index domain (SSA Value evaluates to integer Slot).
+    TypeKind,        /// Layer 2: Structural parameter type domain (SSA Value has TypeKind).
+    StackSlotIndex,  /// Stack slot table-index domain (alloca base + offset holds Slot).
+    Sentinel         /// Internal marker for DenseMap empty/tombstone keys.
 };
 
 const char *toString(FactKind Kind);
@@ -46,18 +47,27 @@ public:
 
     FactKind getKind() const { return Kind; }
     const llvm::Value *getValue() const { return Val; }
-    int64_t getIndex() const { return RawData; }
+    int64_t getIndex() const {
+        if (Kind == FactKind::StackSlotIndex) return RawData & 0xFFFFFFFFLL;
+        return RawData;
+    }
+    int64_t getStackOffset() const { return RawData >> 32; }
     TypeKind getTypeKind() const { return static_cast<TypeKind>(RawData); }
     int64_t getRawData() const { return RawData; }
 
     bool isZero() const { return Kind == FactKind::Zero; }
     bool isIndex() const { return Kind == FactKind::Index; }
     bool isTypeKind() const { return Kind == FactKind::TypeKind; }
+    bool isStackSlotIndex() const { return Kind == FactKind::StackSlotIndex; }
 
     /// Factory methods
     static Fact getZero();
     static Fact createIndex(const llvm::Value *V, int64_t Slot);
     static Fact createType(const llvm::Value *V, TypeKind TK);
+    static Fact createStackSlotIndex(const llvm::Value *Base, int64_t Offset, int64_t Slot) {
+        int64_t Packed = (Offset << 32) | (Slot & 0xFFFFFFFFLL);
+        return Fact(FactKind::StackSlotIndex, Base, Packed);
+    }
 
     /// Relational operators
     bool operator==(const Fact &Other) const;
