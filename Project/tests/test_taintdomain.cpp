@@ -179,6 +179,63 @@ static void testInstructionClassification() {
     assert(SK == SinkKind::StackStore);
     assert(SensitiveOp == PtrCast);
 
+    // 6. Test Tier 1 sources & output args: read, recv, fscanf, rand
+    llvm::FunctionCallee ReadCallee = Mod.getOrInsertFunction(
+        "read", llvm::FunctionType::get(I32Ty, {I32Ty, I8PtrTy, I32Ty}, false));
+    llvm::CallInst *ReadCall = Builder.CreateCall(ReadCallee, {Builder.getInt32(0), Buf, Builder.getInt32(64)});
+    assert(isTaintSource(ReadCall, SrcKind, DataKind));
+    assert(SrcKind == TaintSourceKind::Stdin);
+    std::vector<unsigned> OutArgs;
+    getTaintSourceOutputArgs(ReadCall, OutArgs);
+    assert(OutArgs.size() == 1 && OutArgs[0] == 1);
+
+    llvm::FunctionCallee FscanfCallee = Mod.getOrInsertFunction(
+        "fscanf", llvm::FunctionType::get(I32Ty, {I8PtrTy, I8PtrTy}, true));
+    llvm::CallInst *FscanfCall = Builder.CreateCall(FscanfCallee, {DummyFile, Buf, Buf});
+    assert(isTaintSource(FscanfCall, SrcKind, DataKind));
+    getTaintSourceOutputArgs(FscanfCall, OutArgs);
+    assert(OutArgs.size() == 1 && OutArgs[0] == 2);
+
+    llvm::FunctionCallee RandCallee = Mod.getOrInsertFunction(
+        "rand", llvm::FunctionType::get(I32Ty, false));
+    llvm::CallInst *RandCall = Builder.CreateCall(RandCallee, {});
+    assert(isTaintSource(RandCall, SrcKind, DataKind));
+    assert(SrcKind == TaintSourceKind::Random);
+
+    // 7. Test Tier 1 sinks: system, fopen, fdiv, add, sub, load
+    llvm::FunctionCallee SystemCallee = Mod.getOrInsertFunction(
+        "system", llvm::FunctionType::get(I32Ty, {I8PtrTy}, false));
+    llvm::CallInst *SysCall = Builder.CreateCall(SystemCallee, {Buf});
+    assert(isSinkInstruction(SysCall, SK, SensitiveOp));
+    assert(SK == SinkKind::CommandInjection);
+    assert(SensitiveOp == Buf);
+
+    llvm::FunctionCallee FopenCallee = Mod.getOrInsertFunction(
+        "fopen", llvm::FunctionType::get(I8PtrTy, {I8PtrTy, I8PtrTy}, false));
+    llvm::CallInst *FopenCall = Builder.CreateCall(FopenCallee, {Buf, Buf});
+    assert(isSinkInstruction(FopenCall, SK, SensitiveOp));
+    assert(SK == SinkKind::PathTraversal);
+
+    llvm::Value *FltDivisor = Builder.CreateSIToFP(F->getArg(1), Builder.getFloatTy(), "flt_div");
+    llvm::Value *FDivInst = Builder.CreateFDiv(
+        llvm::ConstantFP::get(Builder.getFloatTy(), 10.0),
+        FltDivisor);
+    assert(isSinkInstruction(llvm::cast<llvm::Instruction>(FDivInst), SK, SensitiveOp));
+    assert(SK == SinkKind::Divisor);
+    assert(SensitiveOp == FltDivisor);
+
+    llvm::Value *AddInst = Builder.CreateAdd(F->getArg(0), Builder.getInt32(1));
+    assert(isSinkInstruction(llvm::cast<llvm::Instruction>(AddInst), SK, SensitiveOp));
+    assert(SK == SinkKind::IntegerOverflow);
+
+    llvm::Value *SubInst = Builder.CreateSub(F->getArg(0), Builder.getInt32(1));
+    assert(isSinkInstruction(llvm::cast<llvm::Instruction>(SubInst), SK, SensitiveOp));
+    assert(SK == SinkKind::IntegerUnderflow);
+
+    llvm::LoadInst *LoadInst = Builder.CreateLoad(I32Ty, PtrCast);
+    assert(isSinkInstruction(LoadInst, SK, SensitiveOp));
+    assert(SK == SinkKind::BufferRead);
+
     Builder.CreateRetVoid();
 
     std::cout << "  -> Passed." << std::endl;

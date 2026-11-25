@@ -184,6 +184,22 @@ static void testStackSlotLoadStore() {
     }
     assert(!OldSlotRemains); // Verified: overwrite killed the old fact!
 
+    // 4. Separate alloca at same offset (0) must NOT alias or kill StackAlloca's slot
+    llvm::AllocaInst *OtherAlloca = Builder.CreateAlloca(I32Ty, nullptr, "other_alloca");
+    llvm::Instruction *LoadOther = Builder.CreateLoad(I32Ty, OtherAlloca, "load_other");
+    TaintFact ZeroSlot = TaintFact::createStackSlot(StackAlloca, 0, TaintSourceKind::Stdin, nullptr, TaintDataKind::Scalar);
+    std::vector<TaintFact> OutOtherLoad = FF.getIntraFlow(LoadOther, Ret, ZeroSlot);
+    for (const auto &Fact : OutOtherLoad) {
+        assert(!(Fact.isRegister() && Fact.getValue() == LoadOther));
+    }
+    llvm::Instruction *CleanOtherStore = Builder.CreateStore(Builder.getInt32(7), OtherAlloca);
+    std::vector<TaintFact> OutOtherStore = FF.getIntraFlow(CleanOtherStore, Ret, ZeroSlot);
+    bool ZeroSlotPreserved = false;
+    for (const auto &Fact : OutOtherStore) {
+        if (Fact == ZeroSlot) ZeroSlotPreserved = true;
+    }
+    assert(ZeroSlotPreserved);
+
     std::cout << "  -> Passed." << std::endl;
 }
 
@@ -238,6 +254,25 @@ static void testInterproceduralFlow() {
     std::vector<TaintFact> Bypass = FF.getCallToReturnFlow(Call, CallerRet, TaintedArg);
     assert(Bypass.size() == 1);
     assert(Bypass[0] == TaintedArg);
+
+    // 4. Multi-arg source seeding: read(fd, buf, n) taints arg 1 (buf) and its stack slot, NOT arg 0 (fd)
+    llvm::Type *I8PtrTy = Builder.getInt8PtrTy();
+    llvm::FunctionCallee ReadCallee = Mod.getOrInsertFunction(
+        "read", llvm::FunctionType::get(I32Ty, {I32Ty, I8PtrTy, I32Ty}, false));
+    llvm::AllocaInst *ReadBuf = Builder.CreateAlloca(Builder.getInt8Ty(), Builder.getInt32(32), "read_buf");
+    llvm::CallInst *ReadCall = Builder.CreateCall(ReadCallee, {Builder.getInt32(0), ReadBuf, Builder.getInt32(32)});
+    std::vector<TaintFact> ReadFacts = FF.getCallToReturnFlow(ReadCall, CallerRet, TaintFact::getZero());
+    bool TaintedFd = false;
+    bool TaintedBufReg = false;
+    bool TaintedBufSlot = false;
+    for (const auto &Fact : ReadFacts) {
+        if (Fact.isRegister() && Fact.getValue() == Builder.getInt32(0)) TaintedFd = true;
+        if (Fact.isRegister() && Fact.getValue() == ReadBuf) TaintedBufReg = true;
+        if (Fact.isStackSlot() && Fact.getValue() == ReadBuf) TaintedBufSlot = true;
+    }
+    assert(!TaintedFd);
+    assert(TaintedBufReg);
+    assert(TaintedBufSlot);
 
     std::cout << "  -> Passed." << std::endl;
 }

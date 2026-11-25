@@ -25,6 +25,117 @@ char *fgets(char *str, int num, FILE *stream) {
     return str;
 }
 
+__attribute__((export_name("read")))
+long read(int fd, void *buf, size_t count) {
+    (void)fd;
+    if (buf && count > 0) {
+        ((char *)buf)[0] = '5';
+        if (count > 1) ((char *)buf)[1] = '\0';
+        return 1;
+    }
+    return 0;
+}
+
+__attribute__((export_name("recv")))
+long recv(int sockfd, void *buf, size_t len, int flags) {
+    (void)sockfd;
+    (void)flags;
+    if (buf && len > 0) {
+        ((char *)buf)[0] = '5';
+        if (len > 1) ((char *)buf)[1] = '\0';
+        return 1;
+    }
+    return 0;
+}
+
+__attribute__((export_name("fscanf")))
+int fscanf(FILE *stream, const char *fmt, ...) {
+    (void)stream;
+    (void)fmt;
+    return 1;
+}
+
+__attribute__((export_name("scanf")))
+int scanf(const char *fmt, ...) {
+    (void)fmt;
+    return 1;
+}
+
+__attribute__((export_name("sscanf")))
+int sscanf(const char *str, const char *fmt, ...) {
+    (void)str;
+    (void)fmt;
+    return 1;
+}
+
+__attribute__((export_name("exit")))
+void exit(int status) {
+    (void)status;
+    while (1) {}
+}
+
+__attribute__((export_name("fclose")))
+int fclose(FILE *stream) {
+    (void)stream;
+    return 0;
+}
+
+__attribute__((export_name("malloc")))
+void *malloc(size_t size) {
+    static unsigned char heap_buf[4096];
+    static size_t heap_off = 0;
+    if (size > sizeof(heap_buf) - heap_off) return NULL;
+    void *ptr = &heap_buf[heap_off];
+    heap_off += (size + 7) & ~((size_t)7);
+    return ptr;
+}
+
+__attribute__((export_name("free")))
+void free(void *ptr) {
+    (void)ptr;
+}
+
+__attribute__((export_name("system")))
+int system(const char *command) {
+    (void)command;
+    return 0;
+}
+
+__attribute__((export_name("popen")))
+FILE *popen(const char *command, const char *type) {
+    (void)command;
+    (void)type;
+    return (FILE *)&dummy_stdin_buf;
+}
+
+__attribute__((export_name("fopen")))
+FILE *fopen(const char *pathname, const char *mode) {
+    (void)pathname;
+    (void)mode;
+    return (FILE *)&dummy_stdin_buf;
+}
+
+__attribute__((export_name("open")))
+int open(const char *pathname, int flags, ...) {
+    (void)pathname;
+    (void)flags;
+    return 3;
+}
+
+__attribute__((export_name("strstr")))
+char *strstr(const char *haystack, const char *needle) {
+    (void)haystack;
+    (void)needle;
+    return NULL;
+}
+
+__attribute__((export_name("strchr")))
+char *strchr(const char *s, int c) {
+    (void)s;
+    (void)c;
+    return NULL;
+}
+
 __attribute__((export_name("printf")))
 int printf(const char *fmt, ...) {
     (void)fmt;
@@ -125,6 +236,11 @@ void printHexCharLine(char charHex) {
 __attribute__((export_name("printFloatLine")))
 void printFloatLine(float floatNumber) {
     (void)floatNumber;
+}
+
+__attribute__((export_name("printShortLine")))
+void printShortLine(short shortNumber) {
+    (void)shortNumber;
 }
 
 __attribute__((export_name("time")))
