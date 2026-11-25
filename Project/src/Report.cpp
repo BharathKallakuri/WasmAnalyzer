@@ -140,6 +140,11 @@ void ComparisonReport::dumpText(llvm::raw_ostream &OS) const {
         OS << "    CWE-134 (Uncontrolled Format String): " << taintCWE134 << "\n";
         OS << "    CWE-369 (Divide by Zero):             " << taintCWE369 << "\n";
         OS << "    CWE-121 (Stack Buffer Overflow):      " << taintCWE121 << "\n";
+        for (const auto &KV : taintCountsByCWE) {
+            if (KV.first != "CWE-134" && KV.first != "CWE-369" && KV.first != "CWE-121" && KV.second > 0) {
+                OS << "    " << KV.first << ": " << KV.second << "\n";
+            }
+        }
         if (taintNaiveTotalFindings > 0) {
             OS << "  Naive Baseline 2 Findings:            " << taintNaiveTotalFindings << "\n";
             OS << "  False Positives Pruned by RHS:        " << taintNaiveFalsePositives << "\n";
@@ -230,6 +235,11 @@ void ComparisonReport::dumpJSON(llvm::raw_ostream &OS) const {
         OS << "    \"cwe134\": " << taintCWE134 << ",\n";
         OS << "    \"cwe369\": " << taintCWE369 << ",\n";
         OS << "    \"cwe121\": " << taintCWE121 << ",\n";
+        for (const auto &KV : taintCountsByCWE) {
+            if (KV.first != "CWE-134" && KV.first != "CWE-369" && KV.first != "CWE-121" && KV.second > 0) {
+                OS << "    \"" << KV.first << "\": " << KV.second << ",\n";
+            }
+        }
         OS << "    \"naive_findings\": " << taintNaiveTotalFindings << ",\n";
         OS << "    \"false_positives_pruned\": " << taintNaiveFalsePositives << "\n";
         OS << "  }\n";

@@ -13,6 +13,10 @@
 #include <string>
 #include <vector>
 
+namespace llvm {
+class Loop;
+}
+
 namespace wasm_analysis {
 
 /// Diagnostic finding representing a detected security flaw.
@@ -43,6 +47,17 @@ public:
     std::vector<VulnerabilityFinding> checkCWE134(); // Uncontrolled Format String
     std::vector<VulnerabilityFinding> checkCWE369(); // Divide by Zero
     std::vector<VulnerabilityFinding> checkCWE121(); // Stack-based Buffer Overflow
+    std::vector<VulnerabilityFinding> checkCWE78();  // OS Command Injection
+    std::vector<VulnerabilityFinding> checkCWE23();  // Path Traversal (CWE-23 / CWE-36)
+    std::vector<VulnerabilityFinding> checkCWE124(); // Buffer Underwrite
+    std::vector<VulnerabilityFinding> checkCWE126(); // Buffer Over-read
+    std::vector<VulnerabilityFinding> checkCWE127(); // Buffer Under-read
+    std::vector<VulnerabilityFinding> checkCWE190(); // Integer Overflow
+    std::vector<VulnerabilityFinding> checkCWE191(); // Integer Underflow
+    std::vector<VulnerabilityFinding> checkCWE194(); // Unexpected Sign Extension
+    std::vector<VulnerabilityFinding> checkCWE195(); // Signed to Unsigned Conversion Error
+    std::vector<VulnerabilityFinding> checkCWE197(); // Numeric Truncation Error
+    std::vector<VulnerabilityFinding> checkCWE606(); // Unchecked Input for Loop Condition
 
     /// Diagnostic output
     const std::vector<VulnerabilityFinding> &getFindings() const { return Findings; }
@@ -60,8 +75,38 @@ private:
 
     std::vector<VulnerabilityFinding> Findings;
 
+    enum class BoundCheckKind {
+        NonZero,
+        UpperBound,
+        LowerBound,
+        NonNegative
+    };
+
+    static bool isLibcStubFunction(const llvm::Function &F);
+    static bool isPointerArithmetic(const llvm::BinaryOperator *BO);
+
+    VulnerabilityFinding makeFinding(const std::string &CweId,
+                                     const std::string &Description,
+                                     const llvm::Function *F,
+                                     const llvm::Instruction *SinkInst,
+                                     const llvm::Value *SensitiveOp) const;
+
+    const llvm::Value *extractTaintedIndex(const llvm::Instruction *I,
+                                           const llvm::Value *Ptr,
+                                           bool *IsSubOffsetOut = nullptr) const;
+
+    bool hasDominatingBoundCheck(const llvm::Instruction *SinkInst,
+                                 const llvm::Value *Val,
+                                 BoundCheckKind Kind,
+                                 const llvm::Loop *ExcludeLoop = nullptr) const;
+
     bool isDivisorGuarded(const llvm::Instruction *DivInst, const llvm::Value *Divisor) const;
     bool isIndexGuarded(const llvm::Instruction *StoreInst, const llvm::Value *Index) const;
+    bool isNonNegativeGuarded(const llvm::Instruction *Inst, const llvm::Value *Val) const;
+    bool isPathSanitized(const llvm::Instruction *SinkInst, const llvm::Value *PathVal) const;
+    std::vector<VulnerabilityFinding> checkSignConversion(bool ExpectSExt,
+                                                          const char *CweId,
+                                                          const char *Description) const;
     void extractSourceLocation(const llvm::Instruction *I, std::string &File, int &Line) const;
 };
 

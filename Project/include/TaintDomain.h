@@ -30,10 +30,12 @@ const char *toString(TaintFactKind Kind);
 /// Origin source where tainted data entered the program.
 enum class TaintSourceKind : uint8_t {
     None,        /// No source (e.g. for Zero fact).
-    Stdin,       /// Standard input (fgets, fscanf, getchar, read(0, ...)).
+    Stdin,       /// Standard input (fgets, fscanf, scanf, gets, getchar, read).
     Argv,        /// Command-line argument inputs.
     File,        /// File read (fread, fgetc).
     Environment, /// Environment variable (getenv).
+    Socket,      /// Network/socket input (recv, recvfrom).
+    Random,      /// Unconstrained PRNG input (rand, RAND32).
     GenericInput /// Generic external / unconstrained input.
 };
 
@@ -52,12 +54,18 @@ const char *toString(TaintDataKind DK);
 /// Security sink categories tracked for vulnerability classification.
 enum class SinkKind : uint8_t {
     None,
-    FormatString,       /// 1st argument of printf, vprintf, snprintf (CWE-134).
-    Divisor,            /// Divisor operand of sdiv, udiv, srem, urem (CWE-369).
-    StackStore,         /// Store to stack frame buffer with tainted offset (CWE-121).
+    FormatString,       /// Format argument of printf, vprintf, snprintf (CWE-134).
+    Divisor,            /// Divisor operand of sdiv, udiv, srem, urem, fdiv (CWE-369).
+    StackStore,         /// Store to stack frame buffer with tainted offset (CWE-121 / CWE-124).
     HeapStore,          /// Store to heap-allocated buffer with tainted offset (CWE-122).
     IndirectCallIndex,  /// Table slot index of call_indirect (CFI / table tampering).
-    CommandInjection    /// Command argument of system, popen (CWE-78).
+    CommandInjection,   /// Command argument of system, popen, exec* (CWE-78).
+    IntegerOverflow,    /// Arithmetic add/mul with tainted scalar (CWE-190).
+    IntegerUnderflow,   /// Arithmetic sub (or add negative) with tainted scalar (CWE-191).
+    NumericConversion,  /// Sign/truncation cast or size argument (CWE-194 / CWE-195 / CWE-197).
+    BufferCopy,         /// String/memory copy calls strcpy, strcat, memcpy, etc. (CWE-121).
+    BufferRead,         /// Load from pointer/index offset (CWE-126 / CWE-127).
+    PathTraversal       /// File path argument of fopen, open, etc. (CWE-23 / CWE-36).
 };
 
 const char *toString(SinkKind SK);
@@ -143,6 +151,7 @@ using TaintFactSet = std::set<TaintFact>;
 
 /// Instruction classification helpers
 bool isTaintSource(const llvm::Instruction *I, TaintSourceKind &SrcOut, TaintDataKind &DKOut);
+void getTaintSourceOutputArgs(const llvm::CallBase *CB, std::vector<unsigned> &ArgIndicesOut);
 bool isTaintConversion(const llvm::Instruction *I);
 bool isSinkInstruction(const llvm::Instruction *I, SinkKind &SinkOut, const llvm::Value *&SensitiveOpOut);
 

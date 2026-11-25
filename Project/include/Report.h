@@ -5,6 +5,7 @@
 #include "Devirtualize.h"
 #include "RHSPruner.h"
 #include <llvm/Support/raw_ostream.h>
+#include <map>
 #include <string>
 
 namespace wasm_analysis {
@@ -31,6 +32,7 @@ struct ComparisonReport {
     unsigned taintCWE134 = 0;
     unsigned taintCWE369 = 0;
     unsigned taintCWE121 = 0;
+    std::map<std::string, unsigned> taintCountsByCWE;
     unsigned taintNaiveTotalFindings = 0;
     unsigned taintNaiveFalsePositives = 0;
 
@@ -42,6 +44,15 @@ struct ComparisonReport {
         taintCWE121 = cwe121;
         taintNaiveTotalFindings = naiveTotal;
         taintNaiveFalsePositives = (naiveTotal > total) ? (naiveTotal - total) : 0;
+    }
+
+    void setTaintResults(unsigned total, const std::map<std::string, unsigned> &countsByCWE, unsigned naiveTotal = 0) {
+        auto getCount = [&](const char *Key) -> unsigned {
+            auto It = countsByCWE.find(Key);
+            return It != countsByCWE.end() ? It->second : 0;
+        };
+        setTaintResults(total, getCount("CWE-134"), getCount("CWE-369"), getCount("CWE-121"), naiveTotal);
+        taintCountsByCWE = countsByCWE;
     }
 
     int sigVsTableEdgeReduction() const {

@@ -269,11 +269,9 @@ int main(int argc, char **argv) {
         outs() << "\n";
         Checker.dumpFindings(outs());
 
-        unsigned C134 = 0, C369 = 0, C121 = 0;
+        std::map<std::string, unsigned> CountsByCWE;
         for (const auto &F : Checker.getFindings()) {
-            if (F.cweId == "CWE-134") C134++;
-            else if (F.cweId == "CWE-369") C369++;
-            else if (F.cweId == "CWE-121") C121++;
+            CountsByCWE[F.cweId]++;
         }
 
         unsigned NaiveTotal = 0;
@@ -288,7 +286,7 @@ int main(int argc, char **argv) {
             NaiveTotal = NaiveChecker.getNumFindings();
         }
 
-        Rep.setTaintResults(Checker.getNumFindings(), C134, C369, C121, NaiveTotal);
+        Rep.setTaintResults(Checker.getNumFindings(), CountsByCWE, NaiveTotal);
 
         if (!TaintJsonFilename.empty()) {
             if (Checker.writeJSON(TaintJsonFilename)) {

@@ -219,28 +219,121 @@ void TaintFlowFunctions::handleLoad(const llvm::LoadInst *LI,
     }
 }
 
+static void propagateIntoBufferPtr(const llvm::Value *Dest,
+                                   TaintSourceKind Src,
+                                   const llvm::Instruction *SrcInst,
+                                   TaintDataKind DK,
+                                   std::vector<TaintFact> &Out) {
+    if (!Dest) return;
+    Out.push_back(TaintFact::createRegister(Dest, Src, SrcInst, DK));
+
+    // If Dest is a stack pointer/slot directly (%stack_addr + const), taint its StackSlot
+    // and stop here so we never taint %stack_addr itself.
+    const llvm::Value *DirectBase = nullptr;
+    int64_t DirectOffset = 0;
+    if (TaintFlowFunctions::resolveStackOffset(Dest, DirectBase, DirectOffset)) {
+        Out.push_back(TaintFact::createStackSlot(DirectBase, DirectOffset, Src, SrcInst, DK));
+        return;
+    }
+
+    // If Dest is an offset within a buffer (%data + %len), also taint the base buffer
+    const llvm::Value *BaseBuf = Dest;
+    if (const auto *BO = llvm::dyn_cast<llvm::BinaryOperator>(Dest)) {
+        if (BO->getOpcode() == llvm::Instruction::Add) {
+            BaseBuf = BO->getOperand(0);
+        }
+    } else if (const auto *GEP = llvm::dyn_cast<llvm::GetElementPtrInst>(Dest)) {
+        BaseBuf = GEP->getPointerOperand();
+    }
+    if (BaseBuf != Dest) {
+        Out.push_back(TaintFact::createRegister(BaseBuf, Src, SrcInst, DK));
+    }
+
+    // If BaseBuf was loaded from a stack slot (e.g., `char *data` on stack), taint that slot too
+    if (const auto *LI = llvm::dyn_cast<llvm::LoadInst>(BaseBuf)) {
+        const llvm::Value *SlotBase = nullptr;
+        int64_t SlotOffset = 0;
+        if (TaintFlowFunctions::resolveStackOffset(LI->getPointerOperand(), SlotBase, SlotOffset)) {
+            Out.push_back(TaintFact::createStackSlot(SlotBase, SlotOffset, Src, SrcInst, DK));
+        }
+    }
+}
+
+// On wasm32, variadic calls (scanf/fscanf/sscanf) store output pointer(s) into a
+// vararg stack slot (%stack_end) before passing that slot address to the callee.
+static void propagateVarargOutPtr(const llvm::CallBase *CB,
+                                  const llvm::Value *OutArg,
+                                  TaintSourceKind Src,
+                                  const llvm::Instruction *SrcInst,
+                                  TaintDataKind DK,
+                                  std::vector<TaintFact> &Out) {
+    const llvm::Value *VaBase = nullptr;
+    int64_t VaOffset = 0;
+    bool FoundVarargTarget = false;
+
+    if (CB && TaintFlowFunctions::resolveStackOffset(OutArg, VaBase, VaOffset)) {
+        // Scan backwards in the same basic block for stores into VaOffset
+        if (const llvm::BasicBlock *BB = CB->getParent()) {
+            for (auto It = CB->getIterator(); It != BB->begin();) {
+                --It;
+                if (const auto *SI = llvm::dyn_cast<llvm::StoreInst>(&*It)) {
+                    const llvm::Value *StoreBase = nullptr;
+                    int64_t StoreOffset = 0;
+                    if (TaintFlowFunctions::resolveStackOffset(SI->getPointerOperand(), StoreBase, StoreOffset) &&
+                        StoreBase == VaBase && StoreOffset == VaOffset) {
+                        const llvm::Value *TargetPtr = SI->getValueOperand();
+                        const llvm::Value *TgtBase = nullptr;
+                        int64_t TgtOffset = 0;
+                        if (TaintFlowFunctions::resolveStackOffset(TargetPtr, TgtBase, TgtOffset)) {
+                            Out.push_back(TaintFact::createStackSlot(TgtBase, TgtOffset, Src, SrcInst, DK));
+                        } else {
+                            propagateIntoBufferPtr(TargetPtr, Src, SrcInst, TaintDataKind::Buffer, Out);
+                        }
+                        FoundVarargTarget = true;
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    if (!FoundVarargTarget) {
+        propagateIntoBufferPtr(OutArg, Src, SrcInst, TaintDataKind::Buffer, Out);
+    }
+}
+
 void TaintFlowFunctions::handleCall(const llvm::CallBase *CB,
                                     const TaintFact &InFact,
                                     std::vector<TaintFact> &Out) const {
     TaintSourceKind SrcKind;
     TaintDataKind DataKind;
 
-    // 1. Taint Source generation (fgets, read, etc.)
+    // 1. Taint Source generation (fgets, read, recv, scanf, fscanf, rand, etc.)
     if (isTaintSource(CB, SrcKind, DataKind)) {
         if (InFact.isZero()) {
             // Seed return value
             if (!CB->getType()->isVoidTy()) {
                 Out.push_back(TaintFact::createRegister(CB, SrcKind, CB, DataKind));
             }
-            // Seed destination buffer (for fgets, arg 0 is char *s)
-            if (CB->arg_size() >= 1) {
-                Out.push_back(TaintFact::createRegister(CB->getArgOperand(0), SrcKind, CB, DataKind));
-
-                // If destination buffer is on stack, record stack slot too
-                const llvm::Value *BufBase = nullptr;
-                int64_t BufOffset = 0;
-                if (resolveStackOffset(CB->getArgOperand(0), BufBase, BufOffset)) {
-                    Out.push_back(TaintFact::createStackSlot(BufBase, BufOffset, SrcKind, CB, DataKind));
+            // Seed source output buffer/pointer arguments (arg 0 for fgets/fread,
+            // arg 1 for read/recv, variadic output args for scanf/fscanf)
+            std::vector<unsigned> OutArgs;
+            getTaintSourceOutputArgs(CB, OutArgs);
+            llvm::StringRef Name;
+            if (const llvm::Function *F = CB->getCalledFunction()) {
+                Name = F->getName();
+                if (Name.startswith("$")) Name = Name.drop_front(1);
+            }
+            bool IsVariadicScanf = (Name == "scanf" || Name == "__isoc99_scanf" ||
+                                    Name == "fscanf" || Name == "__isoc99_fscanf");
+            for (unsigned ArgIdx : OutArgs) {
+                if (ArgIdx < CB->arg_size()) {
+                    const llvm::Value *Arg = CB->getArgOperand(ArgIdx);
+                    if (IsVariadicScanf) {
+                        propagateVarargOutPtr(CB, Arg, SrcKind, CB, DataKind, Out);
+                    } else {
+                        propagateIntoBufferPtr(Arg, SrcKind, CB, DataKind, Out);
+                    }
                 }
             }
         }
@@ -271,47 +364,47 @@ void TaintFlowFunctions::handleCall(const llvm::CallBase *CB,
         return;
     }
 
+    // 2b. sscanf(src, fmt, out1, ...) propagates buffer taint to output scalar stack slots/registers
+    if (const llvm::Function *F = CB->getCalledFunction()) {
+        llvm::StringRef Name = F->getName();
+        if (Name.startswith("$")) Name = Name.drop_front(1);
+        if ((Name == "sscanf" || Name == "__isoc99_sscanf") && CB->arg_size() >= 3) {
+            bool InputTainted = false;
+            if (InFact.isRegister() && CB->getArgOperand(0) == InFact.getValue()) {
+                InputTainted = true;
+            } else if (InFact.isStackSlot()) {
+                const llvm::Value *BufBase = nullptr;
+                int64_t BufOffset = 0;
+                if (resolveStackOffset(CB->getArgOperand(0), BufBase, BufOffset) &&
+                    InFact.getStackOffset() == BufOffset) {
+                    InputTainted = true;
+                }
+            }
+            if (InputTainted) {
+                for (unsigned i = 2; i < CB->arg_size(); ++i) {
+                    propagateVarargOutPtr(CB, CB->getArgOperand(i), InFact.getSource(),
+                                          InFact.getSourceInst(), TaintDataKind::Scalar, Out);
+                }
+            }
+            return;
+        }
+    }
+
     // 3. String copy functions (strcpy, memcpy)
     if (const llvm::Function *F = CB->getCalledFunction()) {
         llvm::StringRef Name = F->getName();
         if (Name.startswith("$")) Name = Name.drop_front(1);
 
         if (Name == "strcpy" || Name == "strncpy" || Name == "strcat" || Name == "strncat" ||
-            Name == "memcpy" || Name == "memmove") {
+            Name == "memcpy" || Name == "memmove" ||
+            Name.startswith("llvm.memcpy.") || Name.startswith("llvm.memmove.")) {
             if (CB->arg_size() >= 2) {
                 const llvm::Value *Dest = CB->getArgOperand(0);
                 const llvm::Value *Src = CB->getArgOperand(1);
 
                 if (InFact.isRegister() && Src == InFact.getValue()) {
-                    Out.push_back(TaintFact::createRegister(Dest, InFact.getSource(),
-                                                            InFact.getSourceInst(),
-                                                            InFact.getDataKind()));
-
-                    // If Dest is an offset within a buffer (%data + %len), also taint the base buffer
-                    const llvm::Value *BaseBuf = Dest;
-                    if (const auto *BO = llvm::dyn_cast<llvm::BinaryOperator>(Dest)) {
-                        if (BO->getOpcode() == llvm::Instruction::Add) {
-                            BaseBuf = BO->getOperand(0);
-                        }
-                    } else if (const auto *GEP = llvm::dyn_cast<llvm::GetElementPtrInst>(Dest)) {
-                        BaseBuf = GEP->getPointerOperand();
-                    }
-                    if (BaseBuf != Dest) {
-                        Out.push_back(TaintFact::createRegister(BaseBuf, InFact.getSource(),
-                                                                InFact.getSourceInst(),
-                                                                InFact.getDataKind()));
-                    }
-
-                    // If BaseBuf was loaded from a stack slot, mark that stack slot tainted too
-                    if (const auto *LI = llvm::dyn_cast<llvm::LoadInst>(BaseBuf)) {
-                        const llvm::Value *SlotBase = nullptr;
-                        int64_t SlotOffset = 0;
-                        if (resolveStackOffset(LI->getPointerOperand(), SlotBase, SlotOffset)) {
-                            Out.push_back(TaintFact::createStackSlot(SlotBase, SlotOffset, InFact.getSource(),
-                                                                     InFact.getSourceInst(),
-                                                                     InFact.getDataKind()));
-                        }
-                    }
+                    propagateIntoBufferPtr(Dest, InFact.getSource(),
+                                           InFact.getSourceInst(), InFact.getDataKind(), Out);
 
                     if (!CB->getType()->isVoidTy()) {
                         Out.push_back(TaintFact::createRegister(CB, InFact.getSource(),
