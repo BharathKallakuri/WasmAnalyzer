@@ -5,11 +5,14 @@
 #include "TaintDomain.h"
 #include "TaintSolver.h"
 
+#include <llvm/ADT/DenseMap.h>
+#include <llvm/IR/Dominators.h>
 #include <llvm/IR/Function.h>
 #include <llvm/IR/Instruction.h>
 #include <llvm/IR/Module.h>
 #include <llvm/Support/raw_ostream.h>
 
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -74,6 +77,9 @@ private:
     const CallGraph &CG;
 
     std::vector<VulnerabilityFinding> Findings;
+    mutable llvm::DenseMap<const llvm::Function*, std::unique_ptr<llvm::DominatorTree>> DTCache;
+
+    llvm::DominatorTree &getDomTree(const llvm::Function *F) const;
 
     enum class BoundCheckKind {
         NonZero,

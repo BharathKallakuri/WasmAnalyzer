@@ -206,7 +206,8 @@ void TaintFlowFunctions::handleLoad(const llvm::LoadInst *LI,
     int64_t Offset = 0;
 
     if (resolveStackOffset(PtrOp, StackBase, Offset)) {
-        if (InFact.isStackSlot() && InFact.getStackOffset() == Offset) {
+        if (InFact.isStackSlot() && InFact.getValue() == StackBase &&
+            InFact.getStackOffset() == Offset) {
             Out.push_back(TaintFact::createRegister(LI, InFact.getSource(),
                                                     InFact.getSourceInst(),
                                                     InFact.getDataKind()));
@@ -350,7 +351,7 @@ void TaintFlowFunctions::handleCall(const llvm::CallBase *CB,
                 const llvm::Value *BufBase = nullptr;
                 int64_t BufOffset = 0;
                 if (resolveStackOffset(CB->getArgOperand(0), BufBase, BufOffset)) {
-                    if (InFact.getStackOffset() == BufOffset) {
+                    if (InFact.getValue() == BufBase && InFact.getStackOffset() == BufOffset) {
                         InputTainted = true;
                     }
                 }
@@ -376,7 +377,7 @@ void TaintFlowFunctions::handleCall(const llvm::CallBase *CB,
                 const llvm::Value *BufBase = nullptr;
                 int64_t BufOffset = 0;
                 if (resolveStackOffset(CB->getArgOperand(0), BufBase, BufOffset) &&
-                    InFact.getStackOffset() == BufOffset) {
+                    InFact.getValue() == BufBase && InFact.getStackOffset() == BufOffset) {
                     InputTainted = true;
                 }
             }
@@ -486,7 +487,7 @@ std::vector<TaintFact> TaintFlowFunctions::getIntraFlow(const llvm::Instruction 
             const llvm::Value *Base = nullptr;
             int64_t Offset = 0;
             if (resolveStackOffset(SI->getPointerOperand(), Base, Offset)) {
-                if (Offset == InFact.getStackOffset()) {
+                if (Base == InFact.getValue() && Offset == InFact.getStackOffset()) {
                     PassesThrough = false; // Overwritten by store
                 }
             }

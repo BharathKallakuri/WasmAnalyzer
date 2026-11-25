@@ -1,8 +1,10 @@
 #include "TaintChecker.h"
 #include "TaintFlowFunctions.h"
 
+#include <llvm/ADT/SmallPtrSet.h>
 #include <llvm/ADT/SmallVector.h>
 #include <llvm/Analysis/LoopInfo.h>
+#include <llvm/IR/CFG.h>
 #include <llvm/IR/Constants.h>
 #include <llvm/IR/DebugInfoMetadata.h>
 #include <llvm/IR/Dominators.h>
@@ -78,13 +80,6 @@ static bool tracesToPointerBase(const llvm::Value *V, unsigned Depth = 0) {
     if (llvm::isa<llvm::PtrToIntInst>(V) || llvm::isa<llvm::AllocaInst>(V) ||
         llvm::isa<llvm::GlobalVariable>(V)) {
         return true;
-    }
-    if (V->hasName()) {
-        llvm::StringRef N = V->getName();
-        if (N.startswith("stack_addr") || N.startswith("stack_end") ||
-            N.startswith("calcOffset")) {
-            return true;
-        }
     }
     if (const auto *BO = llvm::dyn_cast<llvm::BinaryOperator>(V)) {
         if (BO->getOpcode() == llvm::Instruction::Add ||
@@ -215,7 +210,113 @@ static void collectFCmpInsts(const llvm::Value *Cond,
     }
 }
 
-static bool isSameValueOrStackLoad(const llvm::Value *A, const llvm::Value *B) {
+llvm::DominatorTree &TaintChecker::getDomTree(const llvm::Function *F) const {
+    auto &DT = DTCache[F];
+    if (!DT) {
+        DT = std::make_unique<llvm::DominatorTree>(const_cast<llvm::Function&>(*F));
+    }
+    return *DT;
+}
+
+static bool hasInterveningSlotWrite(const llvm::LoadInst *CmpLoad,
+                                      const llvm::Instruction *SinkInst,
+                                      const llvm::DominatorTree &DT) {
+    if (!CmpLoad || !SinkInst || !DT.dominates(CmpLoad, SinkInst)) {
+        return true;
+    }
+
+    const llvm::Value *CmpPtr = CmpLoad->getPointerOperand();
+    const llvm::Value *SlotBase = nullptr;
+    int64_t SlotOff = 0;
+    bool HasSlot = TaintFlowFunctions::resolveStackOffset(CmpPtr, SlotBase, SlotOff);
+
+    auto writesTargetSlot = [&](const llvm::Instruction &I) -> bool {
+        if (const auto *SI = llvm::dyn_cast<llvm::StoreInst>(&I)) {
+            const llvm::Value *SPtr = SI->getPointerOperand();
+            if (SPtr == CmpPtr) return true;
+            if (HasSlot) {
+                const llvm::Value *SBase = nullptr;
+                int64_t SOff = 0;
+                if (TaintFlowFunctions::resolveStackOffset(SPtr, SBase, SOff) &&
+                    SBase == SlotBase && SOff == SlotOff) {
+                    return true;
+                }
+            }
+        } else if (const auto *CB = llvm::dyn_cast<llvm::CallBase>(&I)) {
+            for (unsigned i = 0; i < CB->arg_size(); ++i) {
+                const llvm::Value *Arg = CB->getArgOperand(i);
+                if (Arg == CmpPtr) return true;
+                if (HasSlot) {
+                    const llvm::Value *ABase = nullptr;
+                    int64_t AOff = 0;
+                    if (TaintFlowFunctions::resolveStackOffset(Arg, ABase, AOff) &&
+                        ABase == SlotBase && AOff == SlotOff) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    };
+
+    const llvm::BasicBlock *CmpBB = CmpLoad->getParent();
+    const llvm::BasicBlock *SinkBB = SinkInst->getParent();
+
+    if (CmpBB == SinkBB) {
+        for (auto It = SinkInst->getIterator(); It != CmpLoad->getIterator();) {
+            --It;
+            if (&*It == CmpLoad) break;
+            if (writesTargetSlot(*It)) return true;
+        }
+        return false;
+    }
+
+    // Check SinkBB backwards up to its start
+    for (auto It = SinkInst->getIterator(); It != SinkBB->begin();) {
+        --It;
+        if (writesTargetSlot(*It)) return true;
+    }
+
+    llvm::SmallVector<const llvm::BasicBlock*, 8> Worklist;
+    llvm::SmallPtrSet<const llvm::BasicBlock*, 16> Visited;
+    Visited.insert(SinkBB);
+    for (const llvm::BasicBlock *Pred : llvm::predecessors(SinkBB)) {
+        if (DT.dominates(CmpBB, Pred)) {
+            Worklist.push_back(Pred);
+        }
+    }
+
+    while (!Worklist.empty()) {
+        const llvm::BasicBlock *BB = Worklist.pop_back_val();
+        if (!Visited.insert(BB).second) continue;
+
+        if (BB == CmpBB) {
+            for (auto It = BB->end(); It != BB->begin();) {
+                --It;
+                if (&*It == CmpLoad) break;
+                if (writesTargetSlot(*It)) return true;
+            }
+            continue;
+        }
+
+        for (const llvm::Instruction &I : *BB) {
+            if (writesTargetSlot(I)) return true;
+        }
+
+        for (const llvm::BasicBlock *Pred : llvm::predecessors(BB)) {
+            if (DT.dominates(CmpBB, Pred) && !Visited.count(Pred)) {
+                Worklist.push_back(Pred);
+            }
+        }
+    }
+
+    return false;
+}
+
+static bool isSameValueOrStackLoad(const llvm::Value *A,
+                                   const llvm::Value *B,
+                                   const llvm::Instruction *SinkInst,
+                                   const llvm::DominatorTree &DT) {
     if (!A || !B) return false;
     const llvm::Value *SA = A->stripPointerCasts();
     const llvm::Value *SB = B->stripPointerCasts();
@@ -224,12 +325,17 @@ static bool isSameValueOrStackLoad(const llvm::Value *A, const llvm::Value *B) {
     const auto *LA = llvm::dyn_cast<llvm::LoadInst>(SA);
     const auto *LB = llvm::dyn_cast<llvm::LoadInst>(SB);
     if (LA && LB) {
-        if (LA->getPointerOperand() == LB->getPointerOperand()) return true;
-        const llvm::Value *BaseA = nullptr, *BaseB = nullptr;
-        int64_t OffA = 0, OffB = 0;
-        if (TaintFlowFunctions::resolveStackOffset(LA->getPointerOperand(), BaseA, OffA) &&
-            TaintFlowFunctions::resolveStackOffset(LB->getPointerOperand(), BaseB, OffB)) {
-            return BaseA == BaseB && OffA == OffB;
+        bool SameSlot = (LA->getPointerOperand() == LB->getPointerOperand());
+        if (!SameSlot) {
+            const llvm::Value *BaseA = nullptr, *BaseB = nullptr;
+            int64_t OffA = 0, OffB = 0;
+            if (TaintFlowFunctions::resolveStackOffset(LA->getPointerOperand(), BaseA, OffA) &&
+                TaintFlowFunctions::resolveStackOffset(LB->getPointerOperand(), BaseB, OffB)) {
+                SameSlot = (BaseA == BaseB && OffA == OffB);
+            }
+        }
+        if (SameSlot) {
+            return !hasInterveningSlotWrite(LA, SinkInst, DT);
         }
     }
     return false;
@@ -243,7 +349,7 @@ bool TaintChecker::hasDominatingBoundCheck(const llvm::Instruction *SinkInst,
     const llvm::Function *F = SinkInst->getFunction();
     if (!F) return false;
 
-    llvm::DominatorTree DT(const_cast<llvm::Function&>(*F));
+    llvm::DominatorTree &DT = getDomTree(F);
     const llvm::BasicBlock *SinkBB = SinkInst->getParent();
 
     for (const llvm::BasicBlock &BB : *F) {
@@ -266,7 +372,7 @@ bool TaintChecker::hasDominatingBoundCheck(const llvm::Instruction *SinkInst,
                     VarOp = Op1;
                 }
                 if (ConstFP && ConstFP->isZero() &&
-                    isSameValueOrStackLoad(VarOp, Val)) {
+                    isSameValueOrStackLoad(VarOp, Val, SinkInst, DT)) {
                     llvm::BasicBlock *NonZeroDest = nullptr;
                     auto Pred = FCmp->getPredicate();
                     if (Pred == llvm::FCmpInst::FCMP_ONE || Pred == llvm::FCmpInst::FCMP_UNE ||
@@ -299,7 +405,7 @@ bool TaintChecker::hasDominatingBoundCheck(const llvm::Instruction *SinkInst,
                 Pred = Cmp->getSwappedPredicate();
             }
 
-            if (!ConstOp || !isSameValueOrStackLoad(VarOp, Val)) {
+            if (!ConstOp || !isSameValueOrStackLoad(VarOp, Val, SinkInst, DT)) {
                 continue;
             }
 
@@ -425,7 +531,7 @@ bool TaintChecker::isPathSanitized(const llvm::Instruction *SinkInst, const llvm
     const llvm::Function *F = SinkInst->getFunction();
     if (!F) return false;
 
-    llvm::DominatorTree DT(const_cast<llvm::Function&>(*F));
+    llvm::DominatorTree &DT = getDomTree(F);
     const llvm::BasicBlock *SinkBB = SinkInst->getParent();
 
     for (const llvm::BasicBlock &BB : *F) {
@@ -883,7 +989,7 @@ std::vector<VulnerabilityFinding> TaintChecker::checkCWE606() {
     for (const llvm::Function &F : M) {
         if (F.isDeclaration() || F.empty() || isLibcStubFunction(F)) continue;
 
-        llvm::DominatorTree DT(const_cast<llvm::Function&>(F));
+        llvm::DominatorTree &DT = getDomTree(&F);
         llvm::LoopInfo LI(DT);
 
         for (llvm::Loop *L : LI.getLoopsInPreorder()) {
