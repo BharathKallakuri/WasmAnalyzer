@@ -2,3 +2,4 @@ build/
 *.devirt.ll
 *.dot
 *.json
+tests/fixtures/juliet/
