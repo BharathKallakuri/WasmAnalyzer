@@ -1,5 +1,0 @@
-mkdir =0
-create=0
-unlink=0
-rmdir =0
-[exit code 0]

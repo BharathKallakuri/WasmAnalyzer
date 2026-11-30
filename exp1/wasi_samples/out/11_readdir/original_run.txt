@@ -1,3 +1,0 @@
-type=3 name=.
-type=3 name=..
-[exit code 0]

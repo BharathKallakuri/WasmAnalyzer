@@ -1,2 +1,0 @@
-bye
-[exit code 3]

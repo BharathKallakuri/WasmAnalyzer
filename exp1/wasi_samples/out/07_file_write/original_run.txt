@@ -1,2 +1,0 @@
-bytes written: 42
-[exit code 0]

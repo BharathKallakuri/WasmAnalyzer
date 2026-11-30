@@ -1,3 +1,0 @@
-sum=1944
-xor=0
-[exit code 0]

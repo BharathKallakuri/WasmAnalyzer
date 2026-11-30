@@ -1,2 +1,0 @@
-Loading Wasm: /home/bharath-kallakuri/NotDecAnalysis/exp1/wasi_samples/out/tricky_14_early_return/tricky_14_early_return.wasm
-IR dumped to /home/bharath-kallakuri/NotDecAnalysis/exp1/wasi_samples/out/tricky_14_early_return/.tmp_tricky_14_early_return.opt.ll

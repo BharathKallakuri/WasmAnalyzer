@@ -1,2 +1,0 @@
-first negative at index 2
-[exit code 0]

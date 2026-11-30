@@ -1,6 +1,0 @@
-argc=4
-02_args.wasm
-a
-bb
-ccc
-[exit code 0]
